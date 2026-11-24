@@ -11,7 +11,6 @@ import (
 
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/handler/middleware"
-	"folderstructure/platform/workerpool"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/spf13/viper"
@@ -52,15 +51,14 @@ func Initiate() {
 	redisPool := initRedis(viper.GetString("redis.url"), logger)
 	log.Info("redis connection initialized")
 
-	wp := workerpool.New(viper.GetInt("workerpool.max_workers"), viper.GetInt("workerpool.task_buffer"))
-	wp.Start()
+	wp := initWorkerPool(viper.GetInt("workerpool.max_workers"), viper.GetInt("workerpool.task_buffer"))
 
 	persistence := initPersistence(&persistenceDB, logger, redisPool)
 	logger.Info(ctx, "done initializing persistence layer")
 	logger.Info(ctx, "initializing kafka")
 
 	logger.Info(ctx, "initializing module layer")
-	service := initService(persistence, logger, wp)
+	service := initService(persistence, logger, *wp)
 	logger.Info(ctx, "done initializing service layer")
 
 	logger.Info(ctx, "initializing transport layer")
@@ -72,8 +70,6 @@ func Initiate() {
 	r.Use(middleware.Logger(logger))
 	r.Use(middleware.CORS())
 	r.Use(middleware.ErrorHandler)
-
-	
 
 	initRoute(r, transport, service, logger)
 	logger.Info(ctx, "done initializing route")
