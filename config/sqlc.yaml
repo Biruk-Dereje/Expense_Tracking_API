@@ -1,14 +1,14 @@
 version: "2"
 
 sql:
-  - schema: "../internal/query/schemas"
-    queries: "../internal/query/queries"
+  - schema: "../internal/constant/query/schemas"
+    queries: "../internal/constant/query/queries"
     engine: "postgresql"
 
     gen:
       go:
         package: "db"
-        out: "../internal/model/db"
+        out: "../internal/constant/model/db"
         sql_package: "pgx/v4"
         overrides:
           - db_type: "pg_catalog.numeric"
