@@ -73,11 +73,7 @@ func Initiate() {
 	r.Use(middleware.CORS())
 	r.Use(middleware.ErrorHandler)
 
-	// crypto, err := middleware.NewCryptoMiddleware(viper.GetString("crypto.key"))
-	// if err != nil {
-	// 	logger.Fatal(ctx, "invalid crypto key config", zap.Error(err))
-	// }
-	// r.Use(crypto.Handler)
+	
 
 	initRoute(r, transport, service, logger)
 	logger.Info(ctx, "done initializing route")
