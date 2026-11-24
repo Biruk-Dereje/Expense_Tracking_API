@@ -2,8 +2,8 @@ package initiator
 
 import (
 	"folderstructure/internal/constant/model/persistencedb"
-	"folderstructure/internal/repository"
-	"folderstructure/internal/repository/users"
+	"folderstructure/internal/storage"
+	"folderstructure/internal/storage/users"
 
 	"folderstructure/platform/logger"
 
@@ -11,7 +11,7 @@ import (
 )
 
 type Persistence struct {
-	User repository.User
+	User storage.User
 }
 
 func initPersistence(persistencdb *persistencedb.PersistenceDB, log logger.Logger, redisClient *redis.Client) *Persistence {
