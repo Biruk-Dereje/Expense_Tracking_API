@@ -12,7 +12,7 @@ type Service struct {
 
 func initService(persistence *Persistence, log logger.Logger, pool WorkerPool) *Service {
 
-	user := user.NewUser(log, persistence.User)
+	user := user.NewUser(log, persistence.User,persistence.Redis)
 	return &Service{
 		User: user,
 	}
