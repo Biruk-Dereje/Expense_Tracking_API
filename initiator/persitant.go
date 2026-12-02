@@ -2,8 +2,7 @@ package initiator
 
 import (
 	"folderstructure/internal/constant/model/persistencedb"
-	"folderstructure/internal/storage"
-	"folderstructure/internal/storage/users"
+	productstorage "folderstructure/internal/storage/products"
 
 	"folderstructure/platform/logger"
 
@@ -11,13 +10,13 @@ import (
 )
 
 type Persistence struct {
-	User storage.User
+	Product productstorage.Storage
 }
 
-func initPersistence(persistencdb *persistencedb.PersistenceDB, log logger.Logger, redisClient *redis.Client) *Persistence {
-	user := users.NewUsers(log, *persistencdb)
+func initPersistence( persistencdb *persistencedb.PersistenceDB, log logger.Logger, redisClient *redis.Client,) *Persistence {
+	product := productstorage.NewProducts(*persistencdb)
 
 	return &Persistence{
-		User: user,
+		Product: product,
 	}
 }

@@ -26,7 +26,7 @@ func InitConfig(config Config) error {
 	}
 
 	if config.Type == "" {
-		config.Type = "yaml" 
+		config.Type = "yaml"
 	}
 
 	viper.AddConfigPath(config.Path)
@@ -50,7 +50,7 @@ func InitConfig(config Config) error {
 			return fmt.Errorf("failed to load config '%s': %w", name, err)
 		}
 
-		config.Logger.Info("Config loaded successfully", 
+		config.Logger.Info("Config loaded successfully",
 			zap.String("config", name+"."+config.Type))
 	}
 

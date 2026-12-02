@@ -1,19 +1,24 @@
+
 package initiator
 
 import (
 	"folderstructure/internal/service"
-	"folderstructure/internal/service/user"
+	productservice "folderstructure/internal/service/product"
 	"folderstructure/platform/logger"
 )
 
 type Service struct {
-	User service.User
+	Product service.Product
 }
 
-func initService(persistence *Persistence, log logger.Logger, pool WorkerPool) *Service {
+func initService(
+	persistence *Persistence,
+	log logger.Logger,
+	pool WorkerPool,
+) *Service {
+	product := productservice.Initialize(persistence.Product)
 
-	user := user.NewUser(log, persistence.User)
 	return &Service{
-		User: user,
+		Product: product,
 	}
 }

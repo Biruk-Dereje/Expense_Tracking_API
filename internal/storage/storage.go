@@ -1,10 +1,7 @@
+
 package storage
 
-import (
-	"context"
-	"folderstructure/internal/constant/entity"
-)
+import "folderstructure/internal/storage/products"
 
-type User interface {
-	CreateUser(ctx context.Context, data entity.User) error
-}
+// Product represents the storage operations required by the Product module.
+type Product = products.Storage

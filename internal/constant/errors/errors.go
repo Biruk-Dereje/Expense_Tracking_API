@@ -17,7 +17,7 @@ var Error = []ErrorType{
 		StatusCode: http.StatusBadRequest,
 		Type:       ErrInvalidUserInput,
 	},
-	
+
 	{
 		StatusCode: http.StatusBadRequest,
 		Type:       ErrPoolNotStarted,
@@ -25,11 +25,11 @@ var Error = []ErrorType{
 }
 
 var (
-	invalidInput = errorx.NewNamespace("validation error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
-	poolNotStarted=errorx.NewNamespace("pool not started")
+	invalidInput   = errorx.NewNamespace("validation error").ApplyModifiers(errorx.TypeModifierOmitStackTrace)
+	poolNotStarted = errorx.NewNamespace("pool not started")
 )
 
 var (
 	ErrInvalidUserInput = errorx.NewType(invalidInput, "invalid user input")
-	ErrPoolNotStarted=errorx.NewType(poolNotStarted,"pool not started")
+	ErrPoolNotStarted   = errorx.NewType(poolNotStarted, "pool not started")
 )

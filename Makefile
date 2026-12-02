@@ -1,9 +1,9 @@
 migrate-down:
-	- migrate -database postgres://postgres:secret@localhost:5432/anemiaapp?sslmode=disable -path internal/query/schemas -verbose down
+	- migrate -database postgres://postgres:secret@Neoncloud:5432/neondb?sslmode=disable -path internal/constant/query/schemas -verbose down
 migrate-up:
-	- migrate -database postgres://postgres:secret@localhost:5432/anemiaapp?sslmode=disable -path internal/query/schemas -verbose up
+	- migrate -database postgres://postgres:secret@Neoncloud:5432/neondb?sslmode=disable -path internal/constant/query/schemas -verbose up
 migrate-create:
-	- migrate create -ext sql -dir internal/query/schemas -tz "UTC" $(name)
+	- migrate create -ext sql -dir internal/constant/query/schemas -tz "UTC" $(name)
 lint:
 	- golangci-lint run --timeout 5m --verbose
 

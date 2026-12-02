@@ -1,5 +1,5 @@
 db:
-  url: postgresql://postgres:1989@localhost:5432/fasttaxi?sslmode=disable
+  url: ""
 app:
   host: localhost
   port: 8787
@@ -13,12 +13,12 @@ otp:
   expiry: 3m
   max_attempt: 3
 redis:
-  url: redis://127.0.0.1:6379
+  url: redis://localhost:6379
 activationcode:
   length: 6
 
 pin:
-  max_attempt: 3
+  max_attempt: 3migrate -version
   length: 4
 
 mongo:
@@ -33,5 +33,3 @@ workerpool:
 
 ttl:
   minutes: 15m
-
-

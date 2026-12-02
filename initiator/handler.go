@@ -1,20 +1,19 @@
+
 package initiator
 
 import (
-	"folderstructure/internal/handler"
-	"folderstructure/internal/handler/user"
-
+	producthandler "folderstructure/internal/handler/product"
 	"folderstructure/platform/logger"
 )
 
 type Handler struct {
-	User handler.User
+	Product *producthandler.Handler
 }
 
 func initHandler(service *Service, log logger.Logger) *Handler {
-	user := user.NewUser(log, service.User)
+	product := producthandler.Initialize(service.Product)
 
 	return &Handler{
-		User: user,
+		Product: product,
 	}
 }

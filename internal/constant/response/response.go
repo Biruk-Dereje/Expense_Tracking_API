@@ -8,8 +8,6 @@ type ErrorResponseFormat struct {
 	Metadata Metadata `json:"metadata"`
 }
 
-
-
 type ErrorResponse struct {
 	Code        int    `json:"code,omitempty"`
 	Message     string `json:"message,omitempty"`
@@ -28,7 +26,6 @@ type FieldError struct {
 type Metadata struct {
 	ServerTimestamp string `json:"server_timestamp"`
 }
-
 
 type SuccessResponse struct {
 	Status   string      `json:"status"`
