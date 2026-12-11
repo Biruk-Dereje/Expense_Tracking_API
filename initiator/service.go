@@ -22,6 +22,7 @@ func initService(persistence *Persistence, log logger.Logger, pool WorkerPool) *
 	todoService := todo.NewTodoImp()
 	userService := userservice.NewUserService(persistence.User)
 
+	user := user.NewUser(log, persistence.User,persistence.Redis)
 	return &Service{
 		Product: product,
 		Library: library,

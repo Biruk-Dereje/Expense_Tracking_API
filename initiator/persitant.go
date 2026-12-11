@@ -9,24 +9,22 @@ import (
 
 	"folderstructure/platform/logger"
 
+	redisStore "folderstructure/internal/storage/redis"
+
 	"github.com/go-redis/redis/v8"
 )
 
 type Persistence struct {
-	Product storage.Product
-	Library storage.Library
-	User    storage.UserInterface
+	User  storage.User
+	Redis storage.Redis
 }
 
-func initPersistence(persistenceDB *persistencedb.PersistenceDB, log logger.Logger, redisClient *redis.Client) *Persistence {
-	product := productstorage.NewProduct(log, *persistenceDB)
-	library := librarystorage.NewLibrary(*persistenceDB)
-	user := userstorage.NewUserStorageImplement(*persistenceDB)
-	// log.Info(context.Background(), "Product persistence initialized")
+func initPersistence(persistencdb *persistencedb.PersistenceDB, log logger.Logger, redisClient *redis.Client) *Persistence {
+	user := users.NewUsers(log, *persistencdb)
+	redis := redisStore.NewRedisStore(redisClient, log)
 
 	return &Persistence{
-		Product: product,
-		Library: library,
-		User:    user,
+		User:  user,
+		Redis: redis,
 	}
 }

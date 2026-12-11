@@ -11,4 +11,5 @@ const (
 const (
 	SERVICE_USER string = "Service:USER"
 	HANDLER_USER string = "Handler:USER"
+	STORAGE_REDIS string = "Storage:REDIS"
 )
