@@ -1,22 +1,46 @@
 package user
 
-// import (
-// 	"folderstructure/internal/glue/mainroute"
-// 	"folderstructure/internal/handler"
-// 	"folderstructure/platform/logger"
-// 	"net/http"
+import (
+	"net/http"
 
-// 	"github.com/go-chi/chi/v5"
-// )
+	"folderstructure/internal/glue/mainroute"
+	"folderstructure/internal/handler"
+	authmiddleware "folderstructure/internal/handler/middleware"
+	userservice "folderstructure/internal/service/user"
+	"folderstructure/platform/logger"
 
-// func UserRoute(group chi.Router, h handler.User, log logger.Logger) {
-// 	routes := []mainroute.Route{
-// 		{
-// 			Method:  http.MethodPost,
-// 			Path:    "/api/v1/user",
-// 			Handler: h.User,
-// 		},
-// 	}
+	"github.com/go-chi/chi/v5"
+)
 
-// 	mainroute.RegisterRoute(group, routes, log)
-// }
+func UserRoute(group chi.Router, h handler.User, log logger.Logger, issuer *userservice.TokenIssuer) {
+	routes := []mainroute.Route{
+		{
+			Method:  http.MethodPost,
+			Path:    "/users/register",
+			Handler: h.Register,
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/users/login",
+			Handler: h.Login,
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/users/me",
+			Handler: h.Me,
+			Middleware: []func(http.Handler) http.Handler{
+				authmiddleware.RequireAuth(issuer),
+			},
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/users",
+			Handler: h.GetAll,
+			Middleware: []func(http.Handler) http.Handler{
+				authmiddleware.RequireAuth(issuer),
+				authmiddleware.RequireRole("admin"),
+			},
+		},
+	}
+	mainroute.RegisterRoutes(group, routes, log)
+}

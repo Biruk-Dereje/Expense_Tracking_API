@@ -3,5 +3,24 @@ package handler
 import "net/http"
 
 type User interface {
-	User(w http.ResponseWriter, r *http.Request)
+	Register(http.ResponseWriter, *http.Request)
+	Login(http.ResponseWriter, *http.Request)
+	Me(http.ResponseWriter, *http.Request)
+	GetAll(http.ResponseWriter, *http.Request)
+}
+
+type ProductINT interface {
+	Create(w http.ResponseWriter, r *http.Request)
+	GetAll(w http.ResponseWriter, r *http.Request)
+	GetByID(w http.ResponseWriter, r *http.Request)
+	Update(w http.ResponseWriter, r *http.Request)
+	Delete(w http.ResponseWriter, r *http.Request)
+}
+
+type TodoHandlerInterface interface {
+	CreateTodo(w http.ResponseWriter, r *http.Request)
+	UpdateTodo(w http.ResponseWriter, r *http.Request)
+	GetAllTodos(w http.ResponseWriter, r *http.Request)
+	GetTodoByID(w http.ResponseWriter, r *http.Request)
+	SoftDeleteTodo(w http.ResponseWriter, r *http.Request)
 }

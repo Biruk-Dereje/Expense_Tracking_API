@@ -4,12 +4,7 @@ sql:
   - schema: "../internal/constant/query/schemas"
     queries: "../internal/constant/query/queries"
     engine: "postgresql"
-    overrides:
-      - db_type: "pg_catalog.numeric"
-        go_type: "string"
 
-      - db_type: "uuid"
-        go_type: "github.com/google/uuid.UUID"
     gen:
       go:
         package: "db"

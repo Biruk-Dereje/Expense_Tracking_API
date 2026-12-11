@@ -1,10 +1,13 @@
 package errors
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/joomcode/errorx"
 )
+
+var BadReq = fmt.Errorf("bad request")
 
 type ErrorType struct {
 	StatusCode int

@@ -1,17 +1,43 @@
 package product
 
 import (
+	"net/http"
+
 	"github.com/go-chi/chi/v5"
 
-	producthandler "folderstructure/internal/handler/product"
+	"folderstructure/internal/glue/mainroute"
+	"folderstructure/internal/handler"
+	"folderstructure/platform/logger"
 )
 
-func RegisterRoutes(r chi.Router, h *producthandler.Handler,) {
-	r.Route("/products", func(r chi.Router) {
-		r.Post("/", h.Create)
-		r.Get("/", h.GetAll)
-		r.Get("/{id}", h.GetByID)
-		r.Put("/{id}", h.Update)
-		r.Delete("/{id}", h.Delete)
-	})
+func ProductRoute(group chi.Router, h handler.ProductINT, log logger.Logger) {
+	routes := []mainroute.Route{
+		{
+			Method:  http.MethodGet,
+			Path:    "/products",
+			Handler: h.GetAll,
+		},
+		{
+			Method:  http.MethodGet,
+			Path:    "/products/{id}",
+			Handler: h.GetByID,
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/products",
+			Handler: h.Create,
+		},
+		{
+			Method:  http.MethodPut,
+			Path:    "/products/{id}",
+			Handler: h.Update,
+		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "/products/{id}",
+			Handler: h.Delete,
+		},
+	}
+
+	mainroute.RegisterRoutes(group, routes, log)
 }

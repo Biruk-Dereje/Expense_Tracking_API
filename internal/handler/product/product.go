@@ -1,7 +1,6 @@
 package product
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"time"
@@ -14,30 +13,13 @@ import (
 	productresponse "folderstructure/internal/dto/product/response"
 )
 
-type ProductService interface {
-	Create(context.Context, *entity.Product) error
-	GetAll(context.Context) ([]entity.Product, error)
-	GetByID(context.Context, uuid.UUID) (*entity.Product, error)
-	Update(context.Context, *entity.Product) error
-	Delete(context.Context, uuid.UUID) error
-}
-
-type Handler struct {
-	service ProductService
-}
-
-func NewHandler(s ProductService) *Handler {
-	return &Handler{service: s}
-}
-
 func writeJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(data)
 }
 
-func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	var req productrequest.CreateProductRequest
+func (h *Product) Create(w http.ResponseWriter, r *http.Request,err error) {var req productrequest.CreateProductRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
@@ -69,8 +51,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, result)
 }
 
-func (h *Handler) GetAll(w http.ResponseWriter, r *http.Request) {
-	products, err := h.service.GetAll(r.Context())
+func (h *Product) GetAll(w http.ResponseWriter, r *http.Request) { products, err := h.service.GetAll(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to retrieve products", http.StatusInternalServerError)
 		return
@@ -85,16 +66,15 @@ func (h *Handler) GetAll(w http.ResponseWriter, r *http.Request) {
 			Description: p.Description,
 			Price:       p.Price,
 			Quantity:    p.Quantity,
-			CreatedAt: p.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: p.UpdatedAt.Format(time.RFC3339),
+			CreatedAt:   p.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:   p.UpdatedAt.Format(time.RFC3339),
 		})
 	}
 
 	writeJSON(w, http.StatusOK, results)
 }
 
-func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
-	id, err := uuid.Parse(chi.URLParam(r, "id"))
+func (h *Product) GetByID(w http.ResponseWriter, r *http.Request) {id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)
 		return
@@ -112,12 +92,12 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		Description: p.Description,
 		Price:       p.Price,
 		Quantity:    p.Quantity,
-		CreatedAt: p.CreatedAt.Format(time.RFC3339),
-		UpdatedAt: p.UpdatedAt.Format(time.RFC3339),
+		CreatedAt:   p.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:   p.UpdatedAt.Format(time.RFC3339),
 	})
 }
 
-func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
+func (h *Product) Update(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)
@@ -148,7 +128,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
+func (h *Product) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)

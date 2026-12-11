@@ -3,35 +3,13 @@ package product
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"folderstructure/internal/constant/entity"
-	"folderstructure/internal/storage/products"
 
 	"github.com/google/uuid"
 )
 
-type Service struct {
-	storage products.Storage
-}
-
-func NewService(s products.Storage) *Service {
-	return &Service{
-		storage: s,
-	}
-}
-
-func (s *Service) Create(
-	ctx context.Context,
-	p *entity.Product,
-) error {
-
-	p.Name = strings.TrimSpace(p.Name)
-
-	if p.Name == "" {
-		return errors.New("product name is required")
-	}
-
+func (s *Product) Create(ctx context.Context, p *entity.Product) error {
 	if p.Quantity < 0 {
 		return errors.New("quantity cannot be negative")
 	}
@@ -44,23 +22,15 @@ func (s *Service) Create(
 	return s.storage.Create(ctx, p)
 }
 
-func (s *Service) GetAll(
-	ctx context.Context,
-) ([]entity.Product, error) {
+func (s *Product) GetAll(ctx context.Context) ([]entity.Product, error) {
 	return s.storage.GetAll(ctx)
 }
 
-func (s *Service) GetByID(
-	ctx context.Context,
-	id uuid.UUID,
-) (*entity.Product, error) {
+func (s *Product) GetByID(ctx context.Context, id uuid.UUID) (*entity.Product, error) {
 	return s.storage.GetByID(ctx, id)
 }
 
-func (s *Service) Update(
-	ctx context.Context,
-	p *entity.Product,
-) error {
+func (s *Product) Update(ctx context.Context, p *entity.Product) error {
 	if p.Name == "" {
 		return errors.New("product name is required")
 	}
@@ -76,9 +46,6 @@ func (s *Service) Update(
 	return s.storage.Update(ctx, p)
 }
 
-func (s *Service) Delete(
-	ctx context.Context,
-	id uuid.UUID,
-) error {
+func (s *Product) Delete(ctx context.Context, id uuid.UUID) error {
 	return s.storage.Delete(ctx, id)
 }

@@ -12,27 +12,38 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type Library struct {
+	ID        int32
+	Name      string
+	Category  string
+	IsDeleted bool
+}
+
 type Product struct {
 	ID          uuid.UUID
 	Name        string
 	Description string
 	Price       decimal.Decimal
-	Quantity    int32
+	Quantity    int16
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	DeletedAt   sql.NullTime
+}
+
+type Todo struct {
+	ID        int32
+	Name      string
+	Status    string
+	IsDeleted bool
 }
 
 type User struct {
-	ID         uuid.UUID
-	Name       string
-	Age        int32
-	Gender     string
-	Email      string
-	Phone      string
-	Password   []byte
-	Pinattempt int32
-	Pinstatus  interface{}
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	DeletedAt  sql.NullTime
+	ID           uuid.UUID
+	Name         string
+	Email        string
+	PasswordHash string
+	Role         string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DeletedAt    sql.NullTime
 }

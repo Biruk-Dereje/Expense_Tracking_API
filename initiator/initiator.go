@@ -62,7 +62,7 @@ func Initiate() {
 	logger.Info(ctx, "done initializing service layer")
 
 	logger.Info(ctx, "initializing transport layer")
-	transport := initHandler(service, logger)
+	transport := initHandler(*service, logger)
 	logger.Info(ctx, "done initializing transport layer")
 
 	r := chi.NewRouter()
@@ -71,7 +71,7 @@ func Initiate() {
 	r.Use(middleware.CORS())
 	r.Use(middleware.ErrorHandler)
 
-	initRoute(r, transport, service, logger)
+	initRoute(r, transport, logger)
 	logger.Info(ctx, "done initializing route")
 
 	srv := &http.Server{
