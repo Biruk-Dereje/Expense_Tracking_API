@@ -41,6 +41,11 @@ func UserRoute(group chi.Router, h handler.User, log logger.Logger, issuer *user
 				authmiddleware.RequireRole("admin"),
 			},
 		},
+		{
+			Method: http.MethodGet,
+			Path: "/healthcheck",
+			Handler: h.Health,
+		},
 	}
 	mainroute.RegisterRoutes(group, routes, log)
 }

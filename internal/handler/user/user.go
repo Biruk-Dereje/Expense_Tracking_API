@@ -120,6 +120,19 @@ func (h *UserHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, responses)
 }
 
+func (h *UserHandler) Health(w http.ResponseWriter, r *http.Request){
+	if r.Method != http.MethodGet{
+		http.Error(w, " Method not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	w.Header().Set("content type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"status": "ok",
+	})
+}
+
 func toUserResponse(user *entity.User) userdto.UserResponse {
 	return userdto.UserResponse{
 		ID:        user.ID,

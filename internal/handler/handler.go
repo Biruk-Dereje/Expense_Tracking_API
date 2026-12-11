@@ -7,6 +7,7 @@ type User interface {
 	Login(http.ResponseWriter, *http.Request)
 	Me(http.ResponseWriter, *http.Request)
 	GetAll(http.ResponseWriter, *http.Request)
+	Health(http.ResponseWriter, *http.Request)
 }
 
 type ProductINT interface {
