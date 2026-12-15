@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/mail"
 	"strings"
-	"unicode/utf8"
 
 	"folderstructure/internal/constant/entity"
 	"folderstructure/internal/service"
@@ -32,42 +30,7 @@ func NewUserService(repository storage.UserInterface) service.User {
 	return &userService{repository: repository}
 }
 
-func normalizeProfile(name, email string) (string, string, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || utf8.RuneCountInString(name) > 255 {
-		return "", "", fmt.Errorf("%w: name must contain 1 to 255 characters", ErrInvalidUser)
-	}
-
-	email = strings.ToLower(strings.TrimSpace(email))
-	address, err := mail.ParseAddress(email)
-	if err != nil || address.Address != email {
-		return "", "", fmt.Errorf("%w: valid email is required", ErrInvalidUser)
-	}
-
-	return name, email, nil
-}
-
-func validatePassword(password string) error {
-	if len(password) < 8 || len(password) > maxBcryptPasswordBytes {
-		return fmt.Errorf("%w: password must be 8 to 72 bytes", ErrInvalidUser)
-	}
-	return nil
-}
-
-func publicUser(user *entity.User) *entity.User {
-	if user == nil {
-		return nil
-	}
-
-	result := *user
-	result.PasswordHash = ""
-	return &result
-}
-
-func (s *userService) Register(
-	ctx context.Context,
-	name, email, password string,
-) (*entity.User, error) {
+func (s *userService) Register(ctx context.Context, name, email, password string) (*entity.User, error) {
 	name, email, err := normalizeProfile(name, email)
 	if err != nil {
 		return nil, err
@@ -109,11 +72,7 @@ func (s *userService) Register(
 	return publicUser(created), nil
 }
 
-func (s *userService) Login(
-	ctx context.Context,
-	email string,
-	password string,
-) (*entity.User, error) {
+func (s *userService) Login(ctx context.Context,email string,password string,) (*entity.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" || password == "" {
 		return nil, ErrInvalidCredentials
@@ -151,10 +110,10 @@ func (s *userService) GetAll(ctx context.Context) ([]entity.User, error) {
 	return users, nil
 }
 
-func (s *userService) GetByID(
-	ctx context.Context,
-	id uuid.UUID,
-) (*entity.User, error) {
+func (s *userService) GetByID(ctx context.Context, id uuid.UUID) (*entity.User, error) {
+	// key := "user:" +id.String()
+
+	// if val, err := s.reds.get
 	user, err := s.repository.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -201,9 +160,6 @@ func (s *userService) UpdateProfile(
 	return publicUser(updated), nil
 }
 
-func (s *userService) SoftDelete(
-	ctx context.Context,
-	id uuid.UUID,
-) error {
+func (s *userService) SoftDelete(ctx context.Context,id uuid.UUID,) error {
 	return s.repository.SoftDelete(ctx, id)
 }

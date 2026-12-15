@@ -12,7 +12,7 @@ import (
 type Service struct {
 	Product service.Product
 	Library service.Library
-	Todo    service.TodoInterface
+	Todo    service.Todo
 	User    service.User
 }
 

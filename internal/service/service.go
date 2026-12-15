@@ -17,7 +17,7 @@ type Product interface {
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
-type TodoInterface interface {
+type Todo interface {
 	CreateTodo(ctx context.Context, arg db.CreateTodoParams) error
 	UpdateTodo(ctx context.Context, arg db.UpdateTodoParams) (db.UpdateTodoRow, error)
 	GetAllTodos(ctx context.Context) ([]db.GetAllTodosRow, error)

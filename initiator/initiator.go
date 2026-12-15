@@ -62,7 +62,11 @@ func Initiate() {
 	logger.Info(ctx, "done initializing service layer")
 
 	logger.Info(ctx, "initializing transport layer")
-	transport := initHandler(*service, logger)
+	transport, err := initHandler(*service, logger)
+	if err != nil {
+		logger.Fatal(ctx, "Failed to initialize HTTP handlers", zap.Error(err))
+		return
+	}
 	logger.Info(ctx, "done initializing transport layer")
 
 	r := chi.NewRouter()

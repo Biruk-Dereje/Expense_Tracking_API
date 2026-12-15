@@ -10,10 +10,10 @@ import (
 )
 
 type TodoService struct {
-	TodoService service.TodoInterface
+	TodoService service.Todo
 }
 
-func NewTodo(log logger.Logger, service service.TodoInterface) handler.TodoHandlerInterface {
+func NewTodo(log logger.Logger, service service.Todo) handler.TodoHandlerInterface {
 	return &TodoService{
 		TodoService: service,
 	}

@@ -10,6 +10,6 @@ import (
 
 func initRoute(grp chi.Router, handler *Handler, logger logger.Logger) {
 	libraryroute.LibraryRoute(grp, handler.Library, logger)
-	userroutes.UserRoute(grp, handler.User, logger, handler.TokenIssuer)
+	userroutes.UserRoute(grp, handler.User, logger, handler.Auth)
 	// product.ProductRoute(grp, handler.Product, logger)
 }

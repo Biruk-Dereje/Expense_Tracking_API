@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"strings"
 
-	userservice "folderstructure/internal/service/user"
+	"folderstructure/internal/auth"
 )
 
 type authenticatedUserContextKey struct{}
 
-func RequireAuth(issuer *userservice.TokenIssuer) func(http.Handler) http.Handler {
+func RequireAuth(manager *auth.Manager) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			parts := strings.Fields(r.Header.Get("Authorization"))
@@ -20,7 +20,7 @@ func RequireAuth(issuer *userservice.TokenIssuer) func(http.Handler) http.Handle
 				return
 			}
 
-			principal, err := issuer.Verify(parts[1])
+			principal, err := manager.VerifyAccessToken(parts[1])
 			if err != nil {
 				writeUnauthorized(w)
 				return
@@ -51,8 +51,8 @@ func RequireRole(requiredRole string) func(http.Handler) http.Handler {
 	}
 }
 
-func AuthenticatedUserFromContext(ctx context.Context) (userservice.AuthenticatedUser, bool) {
-	principal, ok := ctx.Value(authenticatedUserContextKey{}).(userservice.AuthenticatedUser)
+func AuthenticatedUserFromContext(ctx context.Context) (auth.Principal, bool) {
+	principal, ok := ctx.Value(authenticatedUserContextKey{}).(auth.Principal)
 	return principal, ok
 }
 

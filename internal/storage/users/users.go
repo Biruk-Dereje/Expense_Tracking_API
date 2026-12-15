@@ -168,10 +168,7 @@ func (r *repository) Update(
 	}, nil
 }
 
-func (r *repository) SoftDelete(
-	ctx context.Context,
-	id uuid.UUID,
-) error {
+func (r *repository) SoftDelete(ctx context.Context,id uuid.UUID,) error {
 	rowsAffected, err := r.persistence.SoftDeleteUser(ctx, id)
 	if err != nil {
 		return err

@@ -11,7 +11,7 @@ type TodoImp struct {
 	query *db.Queries
 }
 
-func NewTodoImp() service.TodoInterface {
+func NewTodoImp() service.Todo {
 	return &TodoImp{}
 }
 

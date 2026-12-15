@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"folderstructure/internal/auth"
 	"folderstructure/internal/constant/entity"
 	userdto "folderstructure/internal/dto/user"
 	authmiddleware "folderstructure/internal/handler/middleware"
@@ -20,11 +21,11 @@ import (
 type UserHandler struct {
 	log     logger.Logger
 	service service.User
-	tokens  *userservice.TokenIssuer
+	auth    *auth.Manager
 }
 
-func NewUserHandler(log logger.Logger, userService service.User, tokens *userservice.TokenIssuer) *UserHandler {
-	return &UserHandler{log: log, service: userService, tokens: tokens}
+func NewUserHandler(log logger.Logger, userService service.User, authManager *auth.Manager) *UserHandler {
+	return &UserHandler{log: log, service: userService, auth: authManager}
 }
 
 func (h *UserHandler) Register(w http.ResponseWriter, r *http.Request) {
@@ -68,7 +69,7 @@ func (h *UserHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessToken, refreshToken, expiresAt, err := h.tokens.Issue(user)
+	accessToken, expiresAt, err := h.auth.IssueAccessToken(user.ID, user.Role)
 	if err != nil {
 		h.log.Error(r.Context(), "Failed to issue User access token", zap.Error(err))
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
@@ -76,7 +77,6 @@ func (h *UserHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, userdto.AuthResponse{
-		RefreshToken: refreshToken,
 		AccessToken: accessToken,
 		TokenType:   "Bearer",
 		ExpiresIn:   int64(time.Until(expiresAt).Seconds()),
@@ -120,8 +120,8 @@ func (h *UserHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, responses)
 }
 
-func (h *UserHandler) Health(w http.ResponseWriter, r *http.Request){
-	if r.Method != http.MethodGet{
+func (h *UserHandler) Health(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
 		http.Error(w, " Method not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
@@ -130,6 +130,41 @@ func (h *UserHandler) Health(w http.ResponseWriter, r *http.Request){
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(map[string]string{
 		"status": "ok",
+	})
+}
+
+
+func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request){
+	
+}
+
+func (h *UserHandler) SoftDelete(w http.ResponseWriter, r *http.Request) {
+	principal, ok := authmiddleware.AuthenticatedUserFromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{
+			"error": "unauthorized",
+		})
+		return
+	}
+
+	err := h.service.SoftDelete(r.Context(), principal.ID)
+	if err != nil {
+		switch {
+		case errors.Is(err, storage.ErrUserNotFound):
+			writeJSON(w, http.StatusNotFound, map[string]string{
+				"error": "user not found",
+			})
+		default:
+			h.log.Error(r.Context(), "Failed to soft-delete user",
+				zap.Error(err))
+			writeJSON(w, http.StatusInternalServerError, map[string]string{
+				"error": "Internal Server Error",
+			})
+		}
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{
+		"error": "user deleted successfully",
 	})
 }
 

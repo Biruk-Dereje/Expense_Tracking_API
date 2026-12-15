@@ -1,5 +1,11 @@
 db:
   url: postgresql://folderstructure_user:6dfe51e78d9a943db240c5873da54b052ea53cc2daf7a803@localhost:5432/folderstructure_db
+jwt:
+  issuer: "folderstructure"
+  access_ttl: "15m"
+  secrets:
+    - "gjtggblkjhgfhjklrdtfyguhijnbuytrsetfgvybhuinj"
+    - "previous-secret-kept-during-rotation"
 app:
   host: localhost
   port: 8787
@@ -14,8 +20,11 @@ otp:
   max_attempt: 3
 redis:
   url: redis://localhost:6379
-activationcode:
+  activationcode:
   length: 6
+  pool_size: 20
+  idle_timeout: 5m
+  cache_ttl: 15m
 
 pin:
   max_attempt: 3migrate -version

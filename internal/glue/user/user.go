@@ -3,16 +3,16 @@ package user
 import (
 	"net/http"
 
+	"folderstructure/internal/auth"
 	"folderstructure/internal/glue/mainroute"
 	"folderstructure/internal/handler"
 	authmiddleware "folderstructure/internal/handler/middleware"
-	userservice "folderstructure/internal/service/user"
 	"folderstructure/platform/logger"
 
 	"github.com/go-chi/chi/v5"
 )
 
-func UserRoute(group chi.Router, h handler.User, log logger.Logger, issuer *userservice.TokenIssuer) {
+func UserRoute(group chi.Router, h handler.User, log logger.Logger, manager *auth.Manager) {
 	routes := []mainroute.Route{
 		{
 			Method:  http.MethodPost,
@@ -29,7 +29,15 @@ func UserRoute(group chi.Router, h handler.User, log logger.Logger, issuer *user
 			Path:    "/users/me",
 			Handler: h.Me,
 			Middleware: []func(http.Handler) http.Handler{
-				authmiddleware.RequireAuth(issuer),
+				authmiddleware.RequireAuth(manager),
+			},
+		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "/users/me",
+			Handler: h.SoftDelete,
+			Middleware: []func(http.Handler) http.Handler{
+				authmiddleware.RequireAuth(manager),
 			},
 		},
 		{
@@ -37,14 +45,30 @@ func UserRoute(group chi.Router, h handler.User, log logger.Logger, issuer *user
 			Path:    "/users",
 			Handler: h.GetAll,
 			Middleware: []func(http.Handler) http.Handler{
-				authmiddleware.RequireAuth(issuer),
+				authmiddleware.RequireAuth(manager),
 				authmiddleware.RequireRole("admin"),
 			},
 		},
 		{
-			Method: http.MethodGet,
-			Path: "/healthcheck",
+			Method:  http.MethodGet,
+			Path:    "/healthcheck",
 			Handler: h.Health,
+		},
+		{
+			Method:  http.MethodDelete,
+			Path:    "/users/me",
+			Handler: h.SoftDelete,
+			Middleware: []func(http.Handler) http.Handler{
+				authmiddleware.RequireAuth(manager),
+			},
+		},
+		{
+			Method:  http.MethodPut,
+			Path:    "/users/me",
+			Handler: h.UpdateProfile,
+			Middleware: []func(http.Handler) http.Handler{
+				authmiddleware.RequireAuth(manager),
+			},
 		},
 	}
 	mainroute.RegisterRoutes(group, routes, log)

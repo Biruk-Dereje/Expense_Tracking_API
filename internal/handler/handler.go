@@ -8,6 +8,8 @@ type User interface {
 	Me(http.ResponseWriter, *http.Request)
 	GetAll(http.ResponseWriter, *http.Request)
 	Health(http.ResponseWriter, *http.Request)
+	UpdateProfile(http.ResponseWriter, *http.Request)
+	SoftDelete(http.ResponseWriter, *http.Request)
 }
 
 type ProductINT interface {
