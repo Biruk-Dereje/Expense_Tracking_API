@@ -133,9 +133,57 @@ func (h *UserHandler) Health(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	principal, ok := authmiddleware.AuthenticatedUserFromContext(r.Context())
 
-func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request){
-	
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{
+			"error": "unauthorized",
+		})
+		return
+	}
+
+	var req userdto.UpdateProfileRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid request payload",
+		})
+		return
+	}
+	defer r.Body.Close()
+
+	user, err := h.service.UpdateProfile(
+		r.Context(),
+		principal.ID,
+		req.Name,
+		req.Email,
+	)
+
+	if err != nil {
+		switch {
+		case errors.Is(err, userservice.ErrInvalidUser):
+			writeJSON(w, http.StatusBadRequest, map[string]string{
+				"error": err.Error(),
+			})
+		case errors.Is(err, userservice.ErrEmailAlreadyUsed):
+			writeJSON(w, http.StatusConflict, map[string]string{
+				"error": err.Error(),
+			})
+		case errors.Is(err, storage.ErrUserNotFound):
+			writeJSON(w, http.StatusNotFound, map[string]string{
+				"error": "User not found",
+			})
+		default:
+			h.log.Error(r.Context(), "faild to update user profile",
+				zap.Error(err))
+			writeJSON(w, http.StatusInternalServerError, map[string]string{
+				"error": "internal server error",
+			})
+		}
+		return
+	}
+
+	writeJSON(w, http.StatusOK, toUserResponse(user))
 }
 
 func (h *UserHandler) SoftDelete(w http.ResponseWriter, r *http.Request) {
@@ -155,7 +203,7 @@ func (h *UserHandler) SoftDelete(w http.ResponseWriter, r *http.Request) {
 				"error": "user not found",
 			})
 		default:
-			h.log.Error(r.Context(), "Failed to soft-delete user",
+			h.log.Error(r.Context(), "Failed to delete the user",
 				zap.Error(err))
 			writeJSON(w, http.StatusInternalServerError, map[string]string{
 				"error": "Internal Server Error",
