@@ -3,7 +3,12 @@ package user
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"math"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"folderstructure/internal/auth"
@@ -22,6 +27,15 @@ type UserHandler struct {
 	log     logger.Logger
 	service service.User
 	auth    *auth.Manager
+}
+type RefreshRequest struct {
+	RefreshToken string `json:"refresh_token"`
+}
+
+var allowedSort = map[string]bool{
+	"name":       true,
+	"email":      true,
+	"created_at": true,
 }
 
 func NewUserHandler(log logger.Logger, userService service.User, authManager *auth.Manager) *UserHandler {
@@ -75,12 +89,19 @@ func (h *UserHandler) Login(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
 		return
 	}
+	refreshToken, err := h.service.CreateRefreshToken(r.Context(), user.ID)
+	if err != nil {
+		h.log.Error(r.Context(), "Failed to create refresh token", zap.Error(err))
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
+		return
+	}
 
 	writeJSON(w, http.StatusOK, userdto.AuthResponse{
-		AccessToken: accessToken,
-		TokenType:   "Bearer",
-		ExpiresIn:   int64(time.Until(expiresAt).Seconds()),
-		User:        toUserResponse(user),
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(time.Until(expiresAt).Seconds()),
+		User:         toUserResponse(user),
 	})
 }
 
@@ -106,8 +127,25 @@ func (h *UserHandler) Me(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandler) GetAll(w http.ResponseWriter, r *http.Request) {
-	users, err := h.service.GetAll(r.Context())
+	req, err := parseListingUserRequest(r.URL.Query())
 	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+
+	users, total, err := h.service.GetAll(r.Context(), service.UserListOptions{
+		Page:   req.Page,
+		Limit:  req.Limit,
+		Role:   req.Role,
+		Search: req.Search,
+		Sort:   req.Sort,
+		Order:  req.Order,
+	})
+	if err != nil {
+		if errors.Is(err, userservice.ErrInvalidUserList) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
 		h.log.Error(r.Context(), "Failed to list Users", zap.Error(err))
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
 		return
@@ -117,7 +155,77 @@ func (h *UserHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	for i := range users {
 		responses = append(responses, toUserResponse(&users[i]))
 	}
-	writeJSON(w, http.StatusOK, responses)
+
+	totalPages := (total + int64(req.Limit) - 1) / int64(req.Limit)
+	writeJSON(w, http.StatusOK, userdto.UserListResponse{
+		Data: responses,
+		Pagination: userdto.PaginationResponse{
+			Page:       req.Page,
+			Limit:      req.Limit,
+			Total:      total,
+			TotalPages: totalPages,
+		},
+	})
+}
+
+func parseListingUserRequest(query url.Values) (userdto.ListingUserRequest, error) {
+	parsePositiveInt32 := func(key string, defaultValue int32) (int32, error) {
+		value := query.Get(key)
+		if value == "" {
+			return defaultValue, nil
+		}
+
+		parsed, err := strconv.ParseInt(value, 10, 32)
+		if err != nil || parsed < 1 {
+			return 0, fmt.Errorf("%s must be a positive number", key)
+		}
+		return int32(parsed), nil
+	}
+
+	page, err := parsePositiveInt32("page", 1)
+	if err != nil {
+		return userdto.ListingUserRequest{}, err
+	}
+	limit, err := parsePositiveInt32("limit", 20)
+	if err != nil {
+		return userdto.ListingUserRequest{}, err
+	}
+	if limit > 100 {
+		return userdto.ListingUserRequest{}, errors.New("limit cannot be greater than 100")
+	}
+	if (int64(page)-1)*int64(limit) > math.MaxInt32 {
+		return userdto.ListingUserRequest{}, errors.New("page is too large")
+	}
+
+	role := strings.ToLower(strings.TrimSpace(query.Get("role")))
+	if role != "" && role != "user" && role != "admin" {
+		return userdto.ListingUserRequest{}, errors.New("role must be user or admin")
+	}
+
+	sort := strings.ToLower(strings.TrimSpace(query.Get("sort")))
+	if sort == "" {
+		sort = "created_at"
+	}
+	if !allowedSort[sort] {
+		return userdto.ListingUserRequest{}, errors.New("sort must be name, email, or created_at")
+	}
+
+	order := strings.ToLower(strings.TrimSpace(query.Get("order")))
+	if order == "" {
+		order = "desc"
+	}
+	if order != "asc" && order != "desc" {
+		return userdto.ListingUserRequest{}, errors.New("order must be asc or desc")
+	}
+
+	return userdto.ListingUserRequest{
+		Page:   page,
+		Limit:  limit,
+		Role:   role,
+		Search: strings.TrimSpace(query.Get("search")),
+		Sort:   sort,
+		Order:  order,
+	}, nil
 }
 
 func (h *UserHandler) Health(w http.ResponseWriter, r *http.Request) {
@@ -230,4 +338,92 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+func (h *UserHandler) Refresh(w http.ResponseWriter, r *http.Request) {
+	var req userdto.RefreshRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid request payload",
+		})
+		return
+	}
+
+	defer r.Body.Close()
+
+	if req.RefreshToken == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "refresh token is required",
+		})
+		return
+	}
+
+	tokens, err := h.service.Refresh(r.Context(), req.RefreshToken)
+	if err != nil {
+		if errors.Is(err, userservice.ErrInvalidRefreshToken) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{
+				"error": "Invalid or Expired refresh token",
+			})
+			return
+		}
+		h.log.Error(r.Context(), "Failed to refresh authentication",
+			zap.Error(err))
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
+			"error": "internal server error",
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, userdto.AuthResponse{
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+		TokenType:    tokens.TokenType,
+		ExpiresIn:    tokens.ExpiresIn,
+	})
+}
+
+func (h *UserHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	principal, ok := authmiddleware.AuthenticatedUserFromContext(r.Context())
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{
+			"error": "unauthorized",
+		})
+		return
+	}
+
+	var req userdto.LogoutRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid request payload",
+		})
+		return
+	}
+
+	defer r.Body.Close()
+
+	if req.RefreshToken == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "refresh token is required",
+		})
+		return
+	}
+
+	if err := h.service.Logout(
+		r.Context(),
+		principal.ID,
+		req.RefreshToken,
+	); err != nil {
+		h.log.Error(r.Context(), "Failed to logout user",
+			zap.Error(err))
+
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
+			"error": "internal server error",
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{
+		"message": "logged out successfully",
+	})
 }

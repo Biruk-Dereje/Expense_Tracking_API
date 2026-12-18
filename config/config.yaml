@@ -3,9 +3,9 @@ db:
 jwt:
   issuer: "folderstructure"
   access_ttl: "15m"
+  refresh_ttl: "168h"
   secrets:
     - "gjtggblkjhgfhjklrdtfyguhijnbuytrsetfgvybhuinj"
-    - "previous-secret-kept-during-rotation"
 app:
   host: localhost
   port: 8787

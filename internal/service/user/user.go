@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
+	"folderstructure/internal/auth"
 	"folderstructure/internal/constant/entity"
 	"folderstructure/internal/service"
 	"folderstructure/internal/storage"
@@ -15,19 +17,29 @@ import (
 )
 
 var (
-	ErrInvalidUser        = errors.New("invalid user")
-	ErrEmailAlreadyUsed   = errors.New("email is already registered")
-	ErrInvalidCredentials = errors.New("Invalid Credentials")
+	ErrInvalidUser         = errors.New("invalid user")
+	ErrEmailAlreadyUsed    = errors.New("email is already registered")
+	ErrInvalidCredentials  = errors.New("Invalid Credentials")
+	ErrInvalidRefreshToken = errors.New("invalid or expired refresh token")
+	ErrInvalidUserList     = errors.New("invalid user list options")
 )
 
 const maxBcryptPasswordBytes = 72
 
 type userService struct {
-	repository storage.UserInterface
+	repository      storage.UserInterface
+	refreshSessions storage.RefreshSessionInterface
+	authManager     *auth.Manager
+	refreshTTL      time.Duration
 }
 
-func NewUserService(repository storage.UserInterface) service.User {
-	return &userService{repository: repository}
+func NewUserService(repository storage.UserInterface, refreshSession storage.RefreshSessionInterface, authManager *auth.Manager, refreshTTL time.Duration) service.User {
+	return &userService{
+		repository:      repository,
+		refreshSessions: refreshSession,
+		authManager:     authManager,
+		refreshTTL:      refreshTTL,
+	}
 }
 
 func (s *userService) Register(ctx context.Context, name, email, password string) (*entity.User, error) {
@@ -72,7 +84,7 @@ func (s *userService) Register(ctx context.Context, name, email, password string
 	return publicUser(created), nil
 }
 
-func (s *userService) Login(ctx context.Context,email string,password string,) (*entity.User, error) {
+func (s *userService) Login(ctx context.Context, email string, password string) (*entity.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" || password == "" {
 		return nil, ErrInvalidCredentials
@@ -98,16 +110,45 @@ func (s *userService) Login(ctx context.Context,email string,password string,) (
 	return user, nil
 }
 
-func (s *userService) GetAll(ctx context.Context) ([]entity.User, error) {
-	users, err := s.repository.GetAll(ctx)
+func (s *userService) GetAll(
+	ctx context.Context,
+	options service.UserListOptions,
+) ([]entity.User, int64, error) {
+	if options.Page < 1 || options.Limit < 1 || options.Limit > 100 {
+		return nil, 0, ErrInvalidUserList
+	}
+	if options.Role != "" && options.Role != "user" && options.Role != "admin" {
+		return nil, 0, ErrInvalidUserList
+	}
+	if options.Sort != "name" && options.Sort != "email" && options.Sort != "created_at" {
+		return nil, 0, ErrInvalidUserList
+	}
+	if options.Order != "asc" && options.Order != "desc" {
+		return nil, 0, ErrInvalidUserList
+	}
+
+	offset := (int64(options.Page) - 1) * int64(options.Limit)
+	if offset > int64(1<<31-1) {
+		return nil, 0, ErrInvalidUserList
+	}
+
+	users, total, err := s.repository.GetAll(
+		ctx,
+		options.Role,
+		options.Search,
+		options.Sort,
+		options.Order,
+		options.Limit,
+		int32(offset),
+	)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	for i := range users {
 		users[i].PasswordHash = ""
 	}
-	return users, nil
+	return users, total, nil
 }
 
 func (s *userService) GetByID(ctx context.Context, id uuid.UUID) (*entity.User, error) {
@@ -160,6 +201,97 @@ func (s *userService) UpdateProfile(
 	return publicUser(updated), nil
 }
 
-func (s *userService) SoftDelete(ctx context.Context,id uuid.UUID,) error {
+func (s *userService) SoftDelete(ctx context.Context, id uuid.UUID) error {
 	return s.repository.SoftDelete(ctx, id)
+}
+
+func (s *userService) CreateRefreshToken(ctx context.Context, userID uuid.UUID) (string, error) {
+	refreshToken, err := auth.GenerateRefreshToken()
+	if err != nil {
+		return "", err
+	}
+
+	tokenHash := auth.HashRefreshToken(refreshToken)
+	expiresAt := time.Now().UTC().Add(s.refreshTTL)
+	if err := s.refreshSessions.Create(ctx, userID, tokenHash, expiresAt); err != nil {
+		return "", err
+	}
+
+	return refreshToken, nil
+}
+
+func (s *userService) Refresh(ctx context.Context, refreshToken string) (*entity.AuthTokens, error) {
+	if refreshToken == "" {
+		return nil, ErrInvalidRefreshToken
+	}
+
+	tokenHash := auth.HashRefreshToken(refreshToken)
+
+	session, err := s.refreshSessions.Get(ctx, tokenHash)
+	if err != nil {
+		if errors.Is(err, storage.ErrRefreshSessionNotFound) {
+			return nil, ErrInvalidRefreshToken
+		}
+		return nil, err
+	}
+	user, err := s.repository.GetByID(ctx, session.UserID)
+	if err != nil {
+		return nil, err
+	}
+
+	accessToken, expiresAt, err := s.authManager.IssueAccessToken(
+		user.ID,
+		user.Role,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	newRefreshToken, err := auth.GenerateRefreshToken()
+	if err != nil {
+		return nil, err
+	}
+
+	newTokenHash := auth.HashRefreshToken(newRefreshToken)
+	newExpiresAt := time.Now().UTC().Add(s.refreshTTL)
+
+	if err := s.refreshSessions.Rotate(ctx, tokenHash, user.ID, newTokenHash, newExpiresAt); err != nil {
+		if errors.Is(err, storage.ErrRefreshSessionNotFound) {
+			return nil, ErrInvalidRefreshToken
+		}
+		return nil, err
+	}
+
+	return &entity.AuthTokens{
+		AccessToken:  accessToken,
+		RefreshToken: newRefreshToken,
+		TokenType:    "Bearer",
+		ExpiresIn:    int64(time.Until(expiresAt).Seconds()),
+	}, nil
+}
+
+func (s *userService) Logout(
+	ctx context.Context,
+	userID uuid.UUID,
+	refreshToken string,
+) error {
+	if refreshToken == "" {
+		return ErrInvalidRefreshToken
+	}
+
+	tokenHash := auth.HashRefreshToken(refreshToken)
+
+	session, err := s.refreshSessions.Get(ctx, tokenHash)
+	if err != nil {
+		if errors.Is(err, storage.ErrRefreshSessionNotFound) {
+			return ErrInvalidRefreshToken
+		}
+		return err
+	}
+
+	if session.UserID != userID {
+		return ErrInvalidRefreshToken
+	}
+
+	return s.refreshSessions.Revoke(ctx, tokenHash)
 }

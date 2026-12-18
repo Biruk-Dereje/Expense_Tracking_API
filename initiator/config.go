@@ -17,16 +17,18 @@ type Config struct {
 	Logger *zap.Logger
 }
 type JWTConfig struct {
-	Issuer    string        `mapstructure:"issuer"`
-	AccessTTL time.Duration `mapstructure:"access_ttl"`
-	Secrets   []string      `mapstructure:"secrets"`
+	Issuer     string        `mapstructure:"issuer"`
+	AccessTTL  time.Duration `mapstructure:"access_ttl"`
+	RefreshTTL time.Duration `mapstructure:"refresh_ttl"`
+	Secrets    []string      `mapstructure:"secrets"`
 }
 
 func LoadJWTConfig() (JWTConfig, error) {
 	config := JWTConfig{
-		Issuer:    viper.GetString("jwt.issuer"),
-		AccessTTL: viper.GetDuration("jwt.access_ttl"),
-		Secrets:   viper.GetStringSlice("jwt.secrets"),
+		Issuer:     viper.GetString("jwt.issuer"),
+		AccessTTL:  viper.GetDuration("jwt.access_ttl"),
+		RefreshTTL: viper.GetDuration("jwt.refresh_ttl"),
+		Secrets:    viper.GetStringSlice("jwt.secrets"),
 	}
 
 	if strings.TrimSpace(config.Issuer) == "" {
@@ -37,6 +39,9 @@ func LoadJWTConfig() (JWTConfig, error) {
 	}
 	if len(config.Secrets) == 0 {
 		return JWTConfig{}, fmt.Errorf("jwt.secrets must contain at least one key")
+	}
+	if config.RefreshTTL <= 0 {
+		return JWTConfig{}, fmt.Errorf("jwt.refresh_ttl must be positive")
 	}
 	for i, secret := range config.Secrets {
 		if len(secret) < 32 {

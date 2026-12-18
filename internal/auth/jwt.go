@@ -1,6 +1,10 @@
 package auth
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -31,6 +35,21 @@ type Manager struct {
 	secrets   []string
 }
 
+func GenerateRefreshToken() (string, error) {
+	bytes := make([]byte, 32)
+
+	if _, err := rand.Read(bytes); err != nil {
+		return "", err
+	}
+
+	return base64.RawURLEncoding.EncodeToString(bytes), nil
+}
+
+func HashRefreshToken(token string) string {
+	hash := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(hash[:])
+}
+
 func NewManager(issuer string, accessTTL time.Duration, secrets []string) (*Manager, error) {
 	if strings.TrimSpace(issuer) == "" {
 		return nil, errors.New("auth: jwt issuer is required")
@@ -49,7 +68,6 @@ func NewManager(issuer string, accessTTL time.Duration, secrets []string) (*Mana
 		}
 		keys[i] = secret
 	}
-
 	return &Manager{
 		issuer:    issuer,
 		accessTTL: accessTTL,
@@ -78,7 +96,6 @@ func (m *Manager) IssueAccessToken(userID uuid.UUID, role string) (string, time.
 	if err != nil {
 		return "", time.Time{}, fmt.Errorf("auth: sign access token: %w", err)
 	}
-
 	return signed, expiresAt, nil
 }
 

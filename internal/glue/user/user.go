@@ -69,6 +69,17 @@ func UserRoute(group chi.Router, h handler.User, log logger.Logger, manager *aut
 			Middleware: []func(http.Handler) http.Handler{
 				authmiddleware.RequireAuth(manager),
 			},
+		}, {
+			Method:  http.MethodPost,
+			Path:    "/users/refresh",
+			Handler: h.Refresh,
+		}, {
+			Method:  http.MethodPost,
+			Path:    "/users/logout",
+			Handler: h.Logout,
+			Middleware: []func(http.Handler) http.Handler{
+				authmiddleware.RequireAuth(manager),
+			},
 		},
 	}
 	mainroute.RegisterRoutes(group, routes, log)

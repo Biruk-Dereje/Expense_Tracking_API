@@ -12,6 +12,22 @@ type LoginRequest struct {
 }
 
 type UpdateProfileRequest struct {
-    Name  string `json:"name"`
-    Email string `json:"email"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+type RefreshRequest struct {
+	RefreshToken string `json:"refresh_token"`
+}
+
+type LogoutRequest struct {
+	RefreshToken string `json:"refresh_token"`
+}
+
+type ListingUserRequest struct {
+	Page   int32
+	Limit  int32
+	Role   string
+	Search string
+	Sort   string
+	Order  string
 }

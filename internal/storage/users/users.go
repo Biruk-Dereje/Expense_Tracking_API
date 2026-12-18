@@ -65,10 +65,27 @@ func (r *repository) Create(
 
 func (r *repository) GetAll(
 	ctx context.Context,
-) ([]entity.User, error) {
-	rows, err := r.persistence.GetAllUsers(ctx)
+	role, search, sort, order string,
+	limit, offset int32,
+) ([]entity.User, int64, error) {
+	total, err := r.persistence.CountUsers(ctx, db.CountUsersParams{
+		Role:   role,
+		Search: search,
+	})
 	if err != nil {
-		return nil, err
+		return nil, 0, err
+	}
+
+	rows, err := r.persistence.ListUsers(ctx, db.ListUsersParams{
+		Role:       role,
+		Search:     search,
+		SortBy:     sort,
+		SortOrder:  order,
+		PageLimit:  limit,
+		PageOffset: offset,
+	})
+	if err != nil {
+		return nil, 0, err
 	}
 
 	users := make([]entity.User, 0, len(rows))
@@ -84,7 +101,7 @@ func (r *repository) GetAll(
 		})
 	}
 
-	return users, nil
+	return users, total, nil
 }
 
 func (r *repository) GetByID(
@@ -168,7 +185,7 @@ func (r *repository) Update(
 	}, nil
 }
 
-func (r *repository) SoftDelete(ctx context.Context,id uuid.UUID,) error {
+func (r *repository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 	rowsAffected, err := r.persistence.SoftDeleteUser(ctx, id)
 	if err != nil {
 		return err

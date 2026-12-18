@@ -28,8 +28,20 @@ type Todo interface {
 type User interface {
 	Register(ctx context.Context, name, email, password string) (*entity.User, error)
 	Login(ctx context.Context, email, password string) (*entity.User, error)
-	GetAll(ctx context.Context) ([]entity.User, error)
+	GetAll(ctx context.Context, options UserListOptions) ([]entity.User, int64, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*entity.User, error)
 	UpdateProfile(ctx context.Context, id uuid.UUID, name, email string) (*entity.User, error)
 	SoftDelete(ctx context.Context, id uuid.UUID) error
+	CreateRefreshToken(ctx context.Context, userID uuid.UUID) (string, error)
+	Refresh(ctx context.Context, refreshToken string) (*entity.AuthTokens, error)
+	Logout(ctx context.Context, userID uuid.UUID, refreshToken string) error
+}
+
+type UserListOptions struct {
+	Page   int32
+	Limit  int32
+	Role   string
+	Search string
+	Sort   string
+	Order  string
 }

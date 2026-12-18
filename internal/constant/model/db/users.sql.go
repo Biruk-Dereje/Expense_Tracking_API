@@ -13,6 +13,30 @@ import (
 	"github.com/google/uuid"
 )
 
+const countUsers = `-- name: CountUsers :one
+SELECT COUNT(*)
+FROM users
+WHERE deleted_at IS NULL
+  AND ($1::text = '' OR role = $1::text)
+  AND (
+      $2::text = ''
+      OR name ILIKE '%' || $2::text || '%'
+      OR email ILIKE '%' || $2::text || '%'
+  )
+`
+
+type CountUsersParams struct {
+	Role   string
+	Search string
+}
+
+func (q *Queries) CountUsers(ctx context.Context, arg CountUsersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUsers, arg.Role, arg.Search)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users(
     id,
@@ -180,6 +204,94 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 		&i.DeletedAt,
 	)
 	return i, err
+}
+
+const listUsers = `-- name: ListUsers :many
+SELECT id, name, email, role, created_at, updated_at, deleted_at
+FROM users
+WHERE deleted_at IS NULL
+  AND ($1::text = '' OR role = $1::text)
+  AND (
+      $2::text = ''
+      OR name ILIKE '%' || $2::text || '%'
+      OR email ILIKE '%' || $2::text || '%'
+  )
+ORDER BY
+  CASE WHEN $3::text = 'name'
+         AND $4::text = 'asc'
+       THEN name END ASC,
+  CASE WHEN $3::text = 'name'
+         AND $4::text = 'desc'
+       THEN name END DESC,
+  CASE WHEN $3::text = 'email'
+         AND $4::text = 'asc'
+       THEN email END ASC,
+  CASE WHEN $3::text = 'email'
+         AND $4::text = 'desc'
+       THEN email END DESC,
+  CASE WHEN $3::text = 'created_at'
+         AND $4::text = 'asc'
+       THEN created_at END ASC,
+  CASE WHEN $3::text = 'created_at'
+         AND $4::text = 'desc'
+       THEN created_at END DESC,
+  id ASC
+LIMIT $6::int
+OFFSET $5::int
+`
+
+type ListUsersParams struct {
+	Role       string
+	Search     string
+	SortBy     string
+	SortOrder  string
+	PageOffset int32
+	PageLimit  int32
+}
+
+type ListUsersRow struct {
+	ID        uuid.UUID
+	Name      string
+	Email     string
+	Role      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt sql.NullTime
+}
+
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
+	rows, err := q.db.Query(ctx, listUsers,
+		arg.Role,
+		arg.Search,
+		arg.SortBy,
+		arg.SortOrder,
+		arg.PageOffset,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUsersRow
+	for rows.Next() {
+		var i ListUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Email,
+			&i.Role,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const softDeleteUser = `-- name: SoftDeleteUser :execrows

@@ -10,6 +10,8 @@ type User interface {
 	Health(http.ResponseWriter, *http.Request)
 	UpdateProfile(http.ResponseWriter, *http.Request)
 	SoftDelete(http.ResponseWriter, *http.Request)
+	Logout(http.ResponseWriter, *http.Request)
+	Refresh(http.ResponseWriter, *http.Request)
 }
 
 type ProductINT interface {

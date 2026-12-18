@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"folderstructure/internal/auth"
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/handler/middleware"
 
@@ -53,16 +54,31 @@ func Initiate() {
 
 	wp := initWorkerPool(viper.GetInt("workerpool.max_workers"), viper.GetInt("workerpool.task_buffer"))
 
+	jwtConfig, err := LoadJWTConfig()
+	if err != nil {
+		logger.Fatal(ctx, "Failed to load JWT config", zap.Error(err))
+		return
+	}
+	authManager, err := auth.NewManager(
+		jwtConfig.Issuer,
+		jwtConfig.AccessTTL,
+		jwtConfig.Secrets,
+	)
+	if err != nil {
+		logger.Fatal(ctx, "Failed to initialize auth manager", zap.Error(err))
+		return
+	}
+
 	persistence := initPersistence(&persistenceDB, logger, redisPool)
 	logger.Info(ctx, "done initializing persistence layer")
 	logger.Info(ctx, "initializing kafka")
 
 	logger.Info(ctx, "initializing module layer")
-	service := initService(persistence, logger, *wp)
+	service := initService(persistence, logger, *wp, authManager, jwtConfig.RefreshTTL)
 	logger.Info(ctx, "done initializing service layer")
 
 	logger.Info(ctx, "initializing transport layer")
-	transport, err := initHandler(*service, logger)
+	transport, err := initHandler(*service, logger, authManager)
 	if err != nil {
 		logger.Fatal(ctx, "Failed to initialize HTTP handlers", zap.Error(err))
 		return
