@@ -11,8 +11,8 @@ import (
 	"go.uber.org/zap"
 
 	"folderstructure/internal/constant/entity"
-	libraryrequest "folderstructure/internal/dto/library/request"
-	libraryresponse "folderstructure/internal/dto/library/response"
+	libraryrequest "folderstructure/internal/constant/dto/library/request"
+	libraryresponse "folderstructure/internal/constant/dto/library/response"
 	handlerContract "folderstructure/internal/handler"
 	"folderstructure/internal/service"
 	"folderstructure/platform/logger"

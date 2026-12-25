@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"folderstructure/internal/constant/entity"
 	"folderstructure/internal/constant/model/db"
@@ -36,6 +37,22 @@ type User interface {
 	Refresh(ctx context.Context, refreshToken string) (*entity.AuthTokens, error)
 	Logout(ctx context.Context, userID uuid.UUID, refreshToken string) error
 }
+type Category interface {
+	Create(ctx context.Context, userID uuid.UUID, name, description string) (*entity.Category, error)
+	GetAll(ctx context.Context, userID uuid.UUID) ([]entity.Category, error)
+	GetByID(ctx context.Context, userID, categoryID uuid.UUID) (*entity.Category, error)
+	Update(ctx context.Context, userID, categoryID uuid.UUID, name, description string) (*entity.Category, error)
+	SoftDelete(ctx context.Context, userID, categoryID uuid.UUID) error
+}
+type Transaction interface {
+	Create(ctx context.Context, userID uuid.UUID, transaction *entity.Transaction) (*entity.Transaction, error)
+	GetAll(ctx context.Context, userID uuid.UUID) ([]entity.Transaction, error)
+	GetByID(ctx context.Context, userID, transactionID uuid.UUID) (*entity.Transaction, error)
+	Update(ctx context.Context, userID, transactionID uuid.UUID, transaction *entity.Transaction) (*entity.Transaction, error)
+	Filter(ctx context.Context, userID uuid.UUID, options TransactionListOptions) ([]entity.Transaction, int64, error)
+	GetSummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) (*entity.TransactionSummary, error)
+	GetDailySummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) ([]entity.DailyTransactionSummary, error)
+}
 
 type UserListOptions struct {
 	Page   int32
@@ -44,4 +61,14 @@ type UserListOptions struct {
 	Search string
 	Sort   string
 	Order  string
+}
+type TransactionListOptions struct {
+	Page       int32
+	Limit      int32
+	StartDate  *time.Time
+	EndDate    *time.Time
+	CategoryID *uuid.UUID
+	Type       string
+	Sort       string
+	Order      string
 }
