@@ -6,9 +6,6 @@ import (
 	"time"
 
 	"folderstructure/internal/constant/entity"
-<<<<<<< HEAD
-	"time"
-=======
 
 	"github.com/google/uuid"
 )
@@ -24,10 +21,14 @@ type Product interface {
 }
 
 var (
-	ErrUserNotFound           = errors.New("user not found")
-	ErrUserExists             = errors.New("user already exists")
-	ErrRefreshSessionNotFound = errors.New("refresh session invalid")
->>>>>>> 3a2f46b (feat: Implement refresh token functionality and user listing with pagination)
+	ErrUserNotFound             = errors.New("user not found")
+	ErrUserExists               = errors.New("user already exists")
+	ErrRefreshSessionNotFound   = errors.New("refresh session invalid")
+	ErrCategoryNotFound         = errors.New("category not found")
+	ErrCategoryExists           = errors.New("category already exists")
+	ErrTransactionNotFound      = errors.New("transaction not found")
+	ErrInvalidTransaction       = errors.New("invalid transaction")
+	ErrInvalidTransactionFilter = errors.New("invalid transaction filter")
 )
 
 type UserInterface interface {
@@ -44,19 +45,39 @@ type UserInterface interface {
 	EmailExists(ctx context.Context, email string) (bool, error)
 }
 
-<<<<<<< HEAD
-type Redis interface {
-	SaveSession(ctx context.Context, key string, session any, ttl time.Duration) error
-	GetSession(ctx context.Context, key string) ([]byte, error)
-	DeleteSession(ctx context.Context, key string) error
-	ExpireSession(ctx context.Context, key string, ttl time.Duration) error
-	GetTtl(ctx context.Context, key string) (time.Duration, error)
-=======
 type RefreshSessionInterface interface {
 	Create(ctx context.Context, userID uuid.UUID, tokenHash string, expiresAt time.Time) error
 	Get(ctx context.Context, tokenHash string) (*entity.RefreshSession, error)
 	Revoke(ctx context.Context, tokenHash string) error
 	RevokeAll(ctx context.Context, userID uuid.UUID) error
 	Rotate(ctx context.Context, oldTokenHash string, userID uuid.UUID, newTokenHash string, expiresAt time.Time) error
->>>>>>> 3a2f46b (feat: Implement refresh token functionality and user listing with pagination)
+}
+
+type CategoryInterface interface {
+	Create(ctx context.Context, category *entity.Category) (*entity.Category, error)
+	GetAll(ctx context.Context, userID uuid.UUID) ([]entity.Category, error)
+	GetByID(ctx context.Context, id, userID uuid.UUID) (*entity.Category, error)
+	Update(ctx context.Context, category *entity.Category) (*entity.Category, error)
+	SoftDelete(ctx context.Context, id, userID uuid.UUID) error
+}
+
+type TransactionFilter struct {
+	StartDate  *time.Time
+	EndDate    *time.Time
+	CategoryID *uuid.UUID
+	Type       string
+	SortBy     string
+	SortOrder  string
+	PageSize   int32
+	PageOffset int32
+}
+
+type TransactionInterface interface {
+	Create(ctx context.Context, transaction *entity.Transaction) (*entity.Transaction, error)
+	GetAll(ctx context.Context, userID uuid.UUID) ([]entity.Transaction, error)
+	GetByID(ctx context.Context, id, userID uuid.UUID) (*entity.Transaction, error)
+	Update(ctx context.Context, transaction *entity.Transaction) (*entity.Transaction, error)
+	Filter(ctx context.Context, userID uuid.UUID, filter TransactionFilter) ([]entity.Transaction, int64, error)
+	GetSummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) (*entity.TransactionSummary, error)
+	GetDailySummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) ([]entity.DailyTransactionSummary, error)
 }

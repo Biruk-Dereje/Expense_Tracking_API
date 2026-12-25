@@ -9,9 +9,10 @@ import (
 	"syscall"
 	"time"
 
-	"folderstructure/internal/auth"
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/handler/middleware"
+	"folderstructure/platform/utils"
+	"github.com/joho/godotenv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/spf13/viper"
@@ -24,6 +25,10 @@ func Initiate() {
 	log, err := zap.NewProduction()
 	if err != nil {
 		log.Fatal("unable to start logger")
+	}
+
+	if err := godotenv.Load(); err != nil {
+		log.Warn("Unable to load .env file", zap.Error(err))
 	}
 
 	log.Info("initializing config")
@@ -59,7 +64,7 @@ func Initiate() {
 		logger.Fatal(ctx, "Failed to load JWT config", zap.Error(err))
 		return
 	}
-	authManager, err := auth.NewManager(
+	authManager, err := utils.NewManager(
 		jwtConfig.Issuer,
 		jwtConfig.AccessTTL,
 		jwtConfig.Secrets,

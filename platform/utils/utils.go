@@ -1,4 +1,4 @@
-package auth
+package utils
 
 import (
 	"crypto/rand"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
 )
 
 var (
@@ -35,13 +36,23 @@ type Manager struct {
 	secrets   []string
 }
 
+func HashPassword(password string) (string, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return "", fmt.Errorf("hash password: %w", err)
+	}
+	return string(hash), nil
+}
+
+func ComparePassword(passwordHash, password string) error {
+	return bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(password))
+}
+
 func GenerateRefreshToken() (string, error) {
 	bytes := make([]byte, 32)
-
 	if _, err := rand.Read(bytes); err != nil {
 		return "", err
 	}
-
 	return base64.RawURLEncoding.EncodeToString(bytes), nil
 }
 

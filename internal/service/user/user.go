@@ -3,17 +3,15 @@ package user
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
-	"folderstructure/internal/auth"
 	"folderstructure/internal/constant/entity"
 	"folderstructure/internal/service"
 	"folderstructure/internal/storage"
+	"folderstructure/platform/utils"
 
 	"github.com/google/uuid"
-	"golang.org/x/crypto/bcrypt"
 )
 
 var (
@@ -29,11 +27,11 @@ const maxBcryptPasswordBytes = 72
 type userService struct {
 	repository      storage.UserInterface
 	refreshSessions storage.RefreshSessionInterface
-	authManager     *auth.Manager
+	authManager     *utils.Manager
 	refreshTTL      time.Duration
 }
 
-func NewUserService(repository storage.UserInterface, refreshSession storage.RefreshSessionInterface, authManager *auth.Manager, refreshTTL time.Duration) service.User {
+func NewUserService(repository storage.UserInterface, refreshSession storage.RefreshSessionInterface, authManager *utils.Manager, refreshTTL time.Duration) service.User {
 	return &userService{
 		repository:      repository,
 		refreshSessions: refreshSession,
@@ -59,18 +57,15 @@ func (s *userService) Register(ctx context.Context, name, email, password string
 		return nil, ErrEmailAlreadyUsed
 	}
 
-	passwordHash, err := bcrypt.GenerateFromPassword(
-		[]byte(password),
-		bcrypt.DefaultCost,
-	)
+	passwordHash, err := utils.HashPassword(password)
 	if err != nil {
-		return nil, fmt.Errorf("hash password: %w", err)
+		return nil, err
 	}
 
 	created, err := s.repository.Create(ctx, &entity.User{
 		Name:         name,
 		Email:        email,
-		PasswordHash: string(passwordHash),
+		PasswordHash: passwordHash,
 		Role:         "user",
 	})
 	if errors.Is(err, storage.ErrUserExists) {
@@ -98,10 +93,7 @@ func (s *userService) Login(ctx context.Context, email string, password string) 
 		return nil, err
 	}
 
-	err = bcrypt.CompareHashAndPassword(
-		[]byte(user.PasswordHash),
-		[]byte(password),
-	)
+	err = utils.ComparePassword(user.PasswordHash, password)
 	if err != nil {
 		return nil, ErrInvalidCredentials
 	}
@@ -202,16 +194,25 @@ func (s *userService) UpdateProfile(
 }
 
 func (s *userService) SoftDelete(ctx context.Context, id uuid.UUID) error {
-	return s.repository.SoftDelete(ctx, id)
+	if err := s.repository.SoftDelete(ctx, id); err != nil {
+		return err
+	}
+
+	// Then, revoke all refresh sessions belonging to the user.
+	if err := s.refreshSessions.RevokeAll(ctx, id); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (s *userService) CreateRefreshToken(ctx context.Context, userID uuid.UUID) (string, error) {
-	refreshToken, err := auth.GenerateRefreshToken()
+	refreshToken, err := utils.GenerateRefreshToken()
 	if err != nil {
 		return "", err
 	}
 
-	tokenHash := auth.HashRefreshToken(refreshToken)
+	tokenHash := utils.HashRefreshToken(refreshToken)
 	expiresAt := time.Now().UTC().Add(s.refreshTTL)
 	if err := s.refreshSessions.Create(ctx, userID, tokenHash, expiresAt); err != nil {
 		return "", err
@@ -225,7 +226,7 @@ func (s *userService) Refresh(ctx context.Context, refreshToken string) (*entity
 		return nil, ErrInvalidRefreshToken
 	}
 
-	tokenHash := auth.HashRefreshToken(refreshToken)
+	tokenHash := utils.HashRefreshToken(refreshToken)
 
 	session, err := s.refreshSessions.Get(ctx, tokenHash)
 	if err != nil {
@@ -247,12 +248,12 @@ func (s *userService) Refresh(ctx context.Context, refreshToken string) (*entity
 		return nil, err
 	}
 
-	newRefreshToken, err := auth.GenerateRefreshToken()
+	newRefreshToken, err := utils.GenerateRefreshToken()
 	if err != nil {
 		return nil, err
 	}
 
-	newTokenHash := auth.HashRefreshToken(newRefreshToken)
+	newTokenHash := utils.HashRefreshToken(newRefreshToken)
 	newExpiresAt := time.Now().UTC().Add(s.refreshTTL)
 
 	if err := s.refreshSessions.Rotate(ctx, tokenHash, user.ID, newTokenHash, newExpiresAt); err != nil {
@@ -270,16 +271,12 @@ func (s *userService) Refresh(ctx context.Context, refreshToken string) (*entity
 	}, nil
 }
 
-func (s *userService) Logout(
-	ctx context.Context,
-	userID uuid.UUID,
-	refreshToken string,
-) error {
+func (s *userService) Logout(ctx context.Context, userID uuid.UUID, refreshToken string) error {
 	if refreshToken == "" {
 		return ErrInvalidRefreshToken
 	}
 
-	tokenHash := auth.HashRefreshToken(refreshToken)
+	tokenHash := utils.HashRefreshToken(refreshToken)
 
 	session, err := s.refreshSessions.Get(ctx, tokenHash)
 	if err != nil {

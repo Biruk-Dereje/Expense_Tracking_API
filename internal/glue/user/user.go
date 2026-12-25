@@ -3,16 +3,16 @@ package user
 import (
 	"net/http"
 
-	"folderstructure/internal/auth"
 	"folderstructure/internal/glue/mainroute"
 	"folderstructure/internal/handler"
 	authmiddleware "folderstructure/internal/handler/middleware"
 	"folderstructure/platform/logger"
+	"folderstructure/platform/utils"
 
 	"github.com/go-chi/chi/v5"
 )
 
-func UserRoute(group chi.Router, h handler.User, log logger.Logger, manager *auth.Manager) {
+func UserRoute(group chi.Router, h handler.User, log logger.Logger, manager *utils.Manager) {
 	routes := []mainroute.Route{
 		{
 			Method:  http.MethodPost,
@@ -31,16 +31,7 @@ func UserRoute(group chi.Router, h handler.User, log logger.Logger, manager *aut
 			Middleware: []func(http.Handler) http.Handler{
 				authmiddleware.RequireAuth(manager),
 			},
-		},
-		{
-			Method:  http.MethodDelete,
-			Path:    "/users/me",
-			Handler: h.SoftDelete,
-			Middleware: []func(http.Handler) http.Handler{
-				authmiddleware.RequireAuth(manager),
-			},
-		},
-		{
+		},{
 			Method:  http.MethodGet,
 			Path:    "/users",
 			Handler: h.GetAll,

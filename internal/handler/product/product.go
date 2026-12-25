@@ -8,9 +8,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	productrequest "folderstructure/internal/constant/dto/product/request"
+	productresponse "folderstructure/internal/constant/dto/product/response"
 	"folderstructure/internal/constant/entity"
-	productrequest "folderstructure/internal/dto/product/request"
-	productresponse "folderstructure/internal/dto/product/response"
 )
 
 func writeJSON(w http.ResponseWriter, status int, data any) {
@@ -19,7 +19,8 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	_ = json.NewEncoder(w).Encode(data)
 }
 
-func (h *Product) Create(w http.ResponseWriter, r *http.Request,err error) {var req productrequest.CreateProductRequest
+func (h *Product) Create(w http.ResponseWriter, r *http.Request, err error) {
+	var req productrequest.CreateProductRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
@@ -51,7 +52,8 @@ func (h *Product) Create(w http.ResponseWriter, r *http.Request,err error) {var 
 	writeJSON(w, http.StatusCreated, result)
 }
 
-func (h *Product) GetAll(w http.ResponseWriter, r *http.Request) { products, err := h.service.GetAll(r.Context())
+func (h *Product) GetAll(w http.ResponseWriter, r *http.Request) {
+	products, err := h.service.GetAll(r.Context())
 	if err != nil {
 		http.Error(w, "Unable to retrieve products", http.StatusInternalServerError)
 		return
@@ -74,7 +76,8 @@ func (h *Product) GetAll(w http.ResponseWriter, r *http.Request) { products, err
 	writeJSON(w, http.StatusOK, results)
 }
 
-func (h *Product) GetByID(w http.ResponseWriter, r *http.Request) {id, err := uuid.Parse(chi.URLParam(r, "id"))
+func (h *Product) GetByID(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		http.Error(w, "Invalid product ID", http.StatusBadRequest)
 		return

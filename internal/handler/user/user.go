@@ -11,14 +11,14 @@ import (
 	"strings"
 	"time"
 
-	"folderstructure/internal/auth"
+	userdto "folderstructure/internal/constant/dto/user"
 	"folderstructure/internal/constant/entity"
-	userdto "folderstructure/internal/dto/user"
 	authmiddleware "folderstructure/internal/handler/middleware"
 	"folderstructure/internal/service"
 	userservice "folderstructure/internal/service/user"
 	"folderstructure/internal/storage"
 	"folderstructure/platform/logger"
+	"folderstructure/platform/utils"
 
 	"go.uber.org/zap"
 )
@@ -26,7 +26,7 @@ import (
 type UserHandler struct {
 	log     logger.Logger
 	service service.User
-	auth    *auth.Manager
+	auth    *utils.Manager
 }
 type RefreshRequest struct {
 	RefreshToken string `json:"refresh_token"`
@@ -38,7 +38,7 @@ var allowedSort = map[string]bool{
 	"created_at": true,
 }
 
-func NewUserHandler(log logger.Logger, userService service.User, authManager *auth.Manager) *UserHandler {
+func NewUserHandler(log logger.Logger, userService service.User, authManager *utils.Manager) *UserHandler {
 	return &UserHandler{log: log, service: userService, auth: authManager}
 }
 
@@ -115,11 +115,15 @@ func (h *UserHandler) Me(w http.ResponseWriter, r *http.Request) {
 	user, err := h.service.GetByID(r.Context(), principal.ID)
 	if err != nil {
 		if errors.Is(err, storage.ErrUserNotFound) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "user not found"})
+			writeJSON(w, http.StatusNotFound, map[string]string{
+				"error": "user not found",
+			})
 			return
 		}
 		h.log.Error(r.Context(), "Failed to get authenticated User profile", zap.Error(err))
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
+			"error": "internal server error",
+		})
 		return
 	}
 
@@ -317,6 +321,7 @@ func (h *UserHandler) SoftDelete(w http.ResponseWriter, r *http.Request) {
 				"error": "Internal Server Error",
 			})
 		}
+		return
 	}
 
 	writeJSON(w, http.StatusOK, map[string]string{
@@ -409,17 +414,18 @@ func (h *UserHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.service.Logout(
-		r.Context(),
-		principal.ID,
-		req.RefreshToken,
-	); err != nil {
-		h.log.Error(r.Context(), "Failed to logout user",
-			zap.Error(err))
+	if err := h.service.Logout(r.Context(), principal.ID, req.RefreshToken); err != nil {
+		if errors.Is(err, userservice.ErrInvalidRefreshToken) {
+			http.Error(
+				w,
+				"invalid or expired refresh token",
+				http.StatusUnauthorized,
+			)
+			return
+		}
 
-		writeJSON(w, http.StatusInternalServerError, map[string]string{
-			"error": "internal server error",
-		})
+		// Keep your existing unexpected-error logging here.
+		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
 

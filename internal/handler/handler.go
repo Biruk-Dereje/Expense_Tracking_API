@@ -29,3 +29,21 @@ type TodoHandlerInterface interface {
 	GetTodoByID(w http.ResponseWriter, r *http.Request)
 	SoftDeleteTodo(w http.ResponseWriter, r *http.Request)
 }
+
+type CategoryHandler interface {
+	Create(w http.ResponseWriter, r *http.Request)
+	GetAll(w http.ResponseWriter, r *http.Request)
+	GetByID(w http.ResponseWriter, r *http.Request)
+	Update(w http.ResponseWriter, r *http.Request)
+	SoftDelete(w http.ResponseWriter, r *http.Request)
+}
+
+type TransactionHandler interface {
+	Create(w http.ResponseWriter, r *http.Request)
+	GetAll(w http.ResponseWriter, r *http.Request)
+	GetByID(w http.ResponseWriter, r *http.Request)
+	Update(w http.ResponseWriter, r *http.Request)
+	Filter(w http.ResponseWriter, r *http.Request)
+	GetSummary(w http.ResponseWriter, r *http.Request)
+	GetDailySummary(w http.ResponseWriter, r *http.Request)
+}
