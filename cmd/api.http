@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:8787
+
+### Health or root route
+GET {{baseUrl}}/
+Accept: application/json
+
+### Get libraries
+GET {{baseUrl}}/libraries
+Accept: application/json
+
+### Get library by ID
+GET {{baseUrl}}/libraries/1
+Accept: application/json
+
+### Create library
+POST {{baseUrl}}/libraries
+Content-Type: application/json
+
+{
+  "name": "Central Library",
+  "category": "private"
+}

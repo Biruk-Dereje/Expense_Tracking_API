@@ -1,0 +1,7 @@
+-- Active: 1771482565595@@45.76.138.245@5432@alsatdb
+CREATE Table IF NOT EXISTS library(
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    category VARCHAR(255) NOT NULL,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+);

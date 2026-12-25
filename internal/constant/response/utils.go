@@ -134,4 +134,3 @@ func ErrorFields(err error) []FieldError {
 
 	return nil
 }
-

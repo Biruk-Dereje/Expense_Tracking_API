@@ -3,6 +3,7 @@ package initiator
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/viper"
@@ -15,6 +16,41 @@ type Config struct {
 	Type   string
 	Logger *zap.Logger
 }
+type JWTConfig struct {
+	Issuer     string        `mapstructure:"issuer"`
+	AccessTTL  time.Duration `mapstructure:"access_ttl"`
+	RefreshTTL time.Duration `mapstructure:"refresh_ttl"`
+	Secrets    []string      `mapstructure:"secrets"`
+}
+
+func LoadJWTConfig() (JWTConfig, error) {
+	config := JWTConfig{
+		Issuer:     viper.GetString("jwt.issuer"),
+		AccessTTL:  viper.GetDuration("jwt.access_ttl"),
+		RefreshTTL: viper.GetDuration("jwt.refresh_ttl"),
+		Secrets:    viper.GetStringSlice("jwt.secrets"),
+	}
+
+	if strings.TrimSpace(config.Issuer) == "" {
+		return JWTConfig{}, fmt.Errorf("jwt.issuer is required")
+	}
+	if config.AccessTTL <= 0 {
+		return JWTConfig{}, fmt.Errorf("jwt.access_ttl must be positive")
+	}
+	if len(config.Secrets) == 0 {
+		return JWTConfig{}, fmt.Errorf("jwt.secrets must contain at least one key")
+	}
+	if config.RefreshTTL <= 0 {
+		return JWTConfig{}, fmt.Errorf("jwt.refresh_ttl must be positive")
+	}
+	for i, secret := range config.Secrets {
+		if len(secret) < 32 {
+			return JWTConfig{}, fmt.Errorf("jwt.secrets[%d] must be at least 32 bytes", i)
+		}
+	}
+
+	return config, nil
+}
 
 func InitConfig(config Config) error {
 	if config.Logger == nil {
@@ -26,7 +62,7 @@ func InitConfig(config Config) error {
 	}
 
 	if config.Type == "" {
-		config.Type = "yaml" 
+		config.Type = "yaml"
 	}
 
 	viper.AddConfigPath(config.Path)
@@ -50,7 +86,7 @@ func InitConfig(config Config) error {
 			return fmt.Errorf("failed to load config '%s': %w", name, err)
 		}
 
-		config.Logger.Info("Config loaded successfully", 
+		config.Logger.Info("Config loaded successfully",
 			zap.String("config", name+"."+config.Type))
 	}
 
@@ -71,12 +107,8 @@ func InitConfig(config Config) error {
 }
 
 func validateConfig() error {
-	requiredKeys := []string{}
-
-	for _, key := range requiredKeys {
-		if !viper.IsSet(key) || viper.GetString(key) == "" {
-			return fmt.Errorf("missing required configuration key: %s", key)
-		}
+	if _, err := LoadJWTConfig(); err != nil {
+		return err
 	}
 	return nil
 }

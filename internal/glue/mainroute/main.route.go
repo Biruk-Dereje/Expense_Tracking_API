@@ -1,9 +1,10 @@
 package mainroute
 
 import (
+	"folderstructure/platform/logger"
 	"net/http"
 
-	"folderstructure/platform/logger"
+	// "folderstructure/platform/logger"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -15,12 +16,12 @@ type Route struct {
 	Middleware []func(http.Handler) http.Handler
 }
 
-func RegisterRoute(grg chi.Router, routes []Route, log logger.Logger) {
+func RegisterRoutes(r chi.Router, routes []Route, log logger.Logger) {
 	for _, route := range routes {
 		var handler http.Handler = route.Handler
 		for i := len(route.Middleware) - 1; i >= 0; i-- {
 			handler = route.Middleware[i](handler)
 		}
-		grg.Method(route.Method, route.Path, handler)
+		r.Method(route.Method, route.Path, handler)
 	}
 }

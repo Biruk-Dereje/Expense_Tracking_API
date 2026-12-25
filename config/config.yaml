@@ -1,5 +1,11 @@
 db:
-  url: postgresql://postgres:1989@localhost:5432/fasttaxi?sslmode=disable
+  url: postgresql://folderstructure_user:6dfe51e78d9a943db240c5873da54b052ea53cc2daf7a803@localhost:5432/folderstructure_db
+jwt:
+  issuer: "folderstructure"
+  access_ttl: "15m"
+  refresh_ttl: "168h"
+  secrets:
+    - "gjtggblkjhgfhjklrdtfyguhijnbuytrsetfgvybhuinj"
 app:
   host: localhost
   port: 8787
@@ -13,12 +19,15 @@ otp:
   expiry: 3m
   max_attempt: 3
 redis:
-  url: redis://127.0.0.1:6379
-activationcode:
+  url: redis://localhost:6379
+  activationcode:
   length: 6
+  pool_size: 20
+  idle_timeout: 5m
+  cache_ttl: 15m
 
 pin:
-  max_attempt: 3
+  max_attempt: 3migrate -version
   length: 4
 
 mongo:
@@ -33,5 +42,3 @@ workerpool:
 
 ttl:
   minutes: 15m
-
-
