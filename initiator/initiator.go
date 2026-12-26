@@ -12,6 +12,7 @@ import (
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/handler/middleware"
 	"folderstructure/platform/utils"
+
 	"github.com/joho/godotenv"
 
 	"github.com/go-chi/chi/v5"
@@ -83,11 +84,7 @@ func Initiate() {
 	logger.Info(ctx, "done initializing service layer")
 
 	logger.Info(ctx, "initializing transport layer")
-	transport, err := initHandler(*service, logger, authManager)
-	if err != nil {
-		logger.Fatal(ctx, "Failed to initialize HTTP handlers", zap.Error(err))
-		return
-	}
+	transport := initHandler(*service, logger, authManager)
 	logger.Info(ctx, "done initializing transport layer")
 
 	r := chi.NewRouter()
@@ -96,7 +93,7 @@ func Initiate() {
 	r.Use(middleware.CORS())
 	r.Use(middleware.ErrorHandler)
 
-	initRoute(r, transport, logger)
+	initRoute(r, transport, logger, authManager)
 	logger.Info(ctx, "done initializing route")
 
 	srv := &http.Server{
