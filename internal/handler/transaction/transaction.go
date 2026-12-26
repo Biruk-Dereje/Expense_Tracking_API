@@ -174,7 +174,7 @@ func (h *TransactionHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, storage.ErrTransactionNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "transaction not found",
-			})
+			})//need
 
 		default:
 			h.log.Error(r.Context(), "Failed to retrieve transaction", zap.Error(err))
@@ -463,7 +463,7 @@ func parseAmountAndDate(
 // parseTransactionListRequest converts URL query parameters into service options.
 func parseTransactionListRequest(
 	query url.Values,
-) (service.TransactionListOptions, error) {
+) (entity.TransactionListOptions, error) {
 	parsePositiveInt32 := func(key string, defaultValue int32) (int32, error) {
 		value := query.Get(key)
 		if value == "" {
@@ -480,41 +480,41 @@ func parseTransactionListRequest(
 
 	page, err := parsePositiveInt32("page", 1)
 	if err != nil {
-		return service.TransactionListOptions{}, err
+		return entity.TransactionListOptions{}, err
 	}
 
 	limit, err := parsePositiveInt32("limit", 20)
 	if err != nil {
-		return service.TransactionListOptions{}, err
+		return entity.TransactionListOptions{}, err
 	}
 
 	if limit > 100 {
-		return service.TransactionListOptions{}, errors.New("limit cannot be greater than 100")
+		return entity.TransactionListOptions{}, errors.New("limit cannot be greater than 100")
 	}
 
 	if (int64(page)-1)*int64(limit) > int64(1<<31-1) {
-		return service.TransactionListOptions{}, errors.New("page is too large")
+		return entity.TransactionListOptions{}, errors.New("page is too large")
 	}
 
 	startDate, err := parseOptionalDate(query.Get("start_date"))
 	if err != nil {
-		return service.TransactionListOptions{}, err
+		return entity.TransactionListOptions{}, err
 	}
 
 	endDate, err := parseOptionalDate(query.Get("end_date"))
 	if err != nil {
-		return service.TransactionListOptions{}, err
+		return entity.TransactionListOptions{}, err
 	}
 
 	if startDate != nil && endDate != nil && startDate.After(*endDate) {
-		return service.TransactionListOptions{}, errors.New("start_date must not be after end_date")
+		return entity.TransactionListOptions{}, errors.New("start_date must not be after end_date")
 	}
 
 	var categoryID *uuid.UUID
 	if value := strings.TrimSpace(query.Get("category_id")); value != "" {
 		id, err := uuid.Parse(value)
 		if err != nil || id == uuid.Nil {
-			return service.TransactionListOptions{}, errors.New("invalid category_id")
+			return entity.TransactionListOptions{}, errors.New("invalid category_id")
 		}
 		categoryID = &id
 	}
@@ -523,7 +523,7 @@ func parseTransactionListRequest(
 	if transactionType != "" &&
 		transactionType != "income" &&
 		transactionType != "expense" {
-		return service.TransactionListOptions{}, errors.New("type must be income or expense")
+		return entity.TransactionListOptions{}, errors.New("type must be income or expense")
 	}
 
 	sort := strings.ToLower(strings.TrimSpace(query.Get("sort")))
@@ -536,7 +536,7 @@ func parseTransactionListRequest(
 		order = "desc"
 	}
 
-	return service.TransactionListOptions{
+	return entity.TransactionListOptions{
 		Page:       page,
 		Limit:      limit,
 		StartDate:  startDate,

@@ -61,23 +61,23 @@ type CategoryInterface interface {
 	SoftDelete(ctx context.Context, id, userID uuid.UUID) error
 }
 
-type TransactionFilter struct {
-	StartDate  *time.Time
-	EndDate    *time.Time
-	CategoryID *uuid.UUID
-	Type       string
-	SortBy     string
-	SortOrder  string
-	PageSize   int32
-	PageOffset int32
-}
+// type TransactionFilter struct {
+// 	StartDate  *time.Time
+// 	EndDate    *time.Time
+// 	CategoryID *uuid.UUID
+// 	Type       string
+// 	SortBy     string
+// 	SortOrder  string
+// 	PageSize   int32
+// 	PageOffset int32
+// }
 
 type TransactionInterface interface {
 	Create(ctx context.Context, transaction *entity.Transaction) (*entity.Transaction, error)
 	GetAll(ctx context.Context, userID uuid.UUID) ([]entity.Transaction, error)
 	GetByID(ctx context.Context, id, userID uuid.UUID) (*entity.Transaction, error)
 	Update(ctx context.Context, transaction *entity.Transaction) (*entity.Transaction, error)
-	Filter(ctx context.Context, userID uuid.UUID, filter TransactionFilter) ([]entity.Transaction, int64, error)
+	Filter(ctx context.Context, userID uuid.UUID, filter entity.TransactionFilter) ([]entity.Transaction, int64, error)
 	GetSummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) (*entity.TransactionSummary, error)
 	GetDailySummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) ([]entity.DailyTransactionSummary, error)
 }

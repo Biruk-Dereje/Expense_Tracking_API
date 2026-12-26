@@ -129,7 +129,7 @@ func (r *repository) Update(ctx context.Context, transaction *entity.Transaction
 func (r *repository) Filter(
 	ctx context.Context,
 	userID uuid.UUID,
-	filter storage.TransactionFilter,
+	filter entity.TransactionFilter,
 ) ([]entity.Transaction, int64, error) {
 
 	// Validate pagination.

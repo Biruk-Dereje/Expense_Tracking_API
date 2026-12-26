@@ -109,7 +109,6 @@ func (m *Manager) IssueAccessToken(userID uuid.UUID, role string) (string, time.
 	}
 	return signed, expiresAt, nil
 }
-
 func (m *Manager) VerifyAccessToken(tokenString string) (Principal, error) {
 	for _, secret := range m.secrets {
 		claims := &Claims{}

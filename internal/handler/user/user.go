@@ -137,7 +137,7 @@ func (h *UserHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	users, total, err := h.service.GetAll(r.Context(), service.UserListOptions{
+	users, total, err := h.service.GetAll(r.Context(), entity.UserListOptions{
 		Page:   req.Page,
 		Limit:  req.Limit,
 		Role:   req.Role,

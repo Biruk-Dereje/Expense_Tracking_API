@@ -16,12 +16,11 @@ type Handler struct {
 	Library     handler.LibraryINT
 	Todo        handler.TodoHandlerInterface
 	User        handler.User
-	Auth        *utils.Manager
 	Category    handler.CategoryHandler
 	Transaction handler.TransactionHandler
 }
 
-func initHandler(service Service, log logger.Logger, authManager *utils.Manager) (*Handler, error) {
+func initHandler(service Service, log logger.Logger, authManager *utils.Manager) *Handler {
 	// product := product.NewProduct(log, service.Product)
 
 	library := libraryhandler.NewLibrary(log, service.Library)
@@ -34,8 +33,7 @@ func initHandler(service Service, log logger.Logger, authManager *utils.Manager)
 		Library:     library,
 		Todo:        todo_handler,
 		User:        user,
-		Auth:        authManager,
 		Category:    category,
 		Transaction: transaction,
-	}, nil
+	}
 }

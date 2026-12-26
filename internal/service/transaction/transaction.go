@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"folderstructure/internal/constant/entity"
-	"folderstructure/internal/service"
 	"folderstructure/internal/storage"
 	"strings"
 	"time"
@@ -22,9 +21,9 @@ type transactionService struct {
 	repository storage.TransactionInterface
 }
 
-var _ service.Transaction = (*transactionService)(nil)
+// var _ service.Transaction = (*transactionService)(nil)
 
-func NewTransactionService(repository storage.TransactionInterface) service.Transaction {
+func NewTransactionService(repository storage.TransactionInterface) *transactionService {
 	return &transactionService{
 		repository: repository,
 	}
@@ -154,7 +153,7 @@ func (s *transactionService) Update(ctx context.Context, userID uuid.UUID, trans
 	return updated, nil
 }
 
-func (s *transactionService) Filter(ctx context.Context, userID uuid.UUID, options service.TransactionListOptions) ([]entity.Transaction, int64, error) {
+func (s *transactionService) Filter(ctx context.Context, userID uuid.UUID, options entity.TransactionListOptions) ([]entity.Transaction, int64, error) {
 	if userID == uuid.Nil {
 		return nil, 0, ErrInvalidTransaction
 	}
@@ -219,7 +218,7 @@ func (s *transactionService) Filter(ctx context.Context, userID uuid.UUID, optio
 	}
 
 	// Build storage filter.
-	filter := storage.TransactionFilter{
+	filter := entity.TransactionFilter{
 		StartDate:  options.StartDate,
 		EndDate:    options.EndDate,
 		CategoryID: options.CategoryID,

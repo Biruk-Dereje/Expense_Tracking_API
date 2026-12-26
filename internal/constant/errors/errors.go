@@ -36,3 +36,4 @@ var (
 	ErrInvalidUserInput = errorx.NewType(invalidInput, "invalid user input")
 	ErrPoolNotStarted   = errorx.NewType(poolNotStarted, "pool not started")
 )
+

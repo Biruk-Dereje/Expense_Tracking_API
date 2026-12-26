@@ -104,7 +104,7 @@ func (s *userService) Login(ctx context.Context, email string, password string) 
 
 func (s *userService) GetAll(
 	ctx context.Context,
-	options service.UserListOptions,
+	options entity.UserListOptions,
 ) ([]entity.User, int64, error) {
 	if options.Page < 1 || options.Limit < 1 || options.Limit > 100 {
 		return nil, 0, ErrInvalidUserList
