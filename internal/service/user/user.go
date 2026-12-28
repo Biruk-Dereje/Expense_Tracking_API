@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"folderstructure/internal/constant/entity"
+	apperrors "folderstructure/internal/constant/errors"
 	"folderstructure/internal/service"
 	"folderstructure/internal/storage"
 	"folderstructure/platform/utils"
@@ -68,7 +69,7 @@ func (s *userService) Register(ctx context.Context, name, email, password string
 		PasswordHash: passwordHash,
 		Role:         "user",
 	})
-	if errors.Is(err, storage.ErrUserExists) {
+	if errors.Is(err, apperrors.ErrUserExists) {
 		// The unique database index protects against simultaneous registrations.
 		return nil, ErrEmailAlreadyUsed
 	}
@@ -87,7 +88,7 @@ func (s *userService) Login(ctx context.Context, email string, password string) 
 
 	user, err := s.repository.GetByEmail(ctx, email)
 	if err != nil {
-		if errors.Is(err, storage.ErrUserNotFound) {
+		if errors.Is(err, apperrors.ErrUserNotFound) {
 			return nil, ErrInvalidCredentials
 		}
 		return nil, err
@@ -173,7 +174,7 @@ func (s *userService) UpdateProfile(
 	if err == nil && existing.ID != id {
 		return nil, ErrEmailAlreadyUsed
 	}
-	if err != nil && !errors.Is(err, storage.ErrUserNotFound) {
+	if err != nil && !errors.Is(err, apperrors.ErrUserNotFound) {
 		return nil, err
 	}
 
@@ -183,7 +184,7 @@ func (s *userService) UpdateProfile(
 		Email: email,
 		Role:  current.Role,
 	})
-	if errors.Is(err, storage.ErrUserExists) {
+	if errors.Is(err, apperrors.ErrUserExists) {
 		return nil, ErrEmailAlreadyUsed
 	}
 	if err != nil {
@@ -230,7 +231,7 @@ func (s *userService) Refresh(ctx context.Context, refreshToken string) (*entity
 
 	session, err := s.refreshSessions.Get(ctx, tokenHash)
 	if err != nil {
-		if errors.Is(err, storage.ErrRefreshSessionNotFound) {
+		if errors.Is(err, apperrors.ErrRefreshSessionNotFound) {
 			return nil, ErrInvalidRefreshToken
 		}
 		return nil, err
@@ -257,7 +258,7 @@ func (s *userService) Refresh(ctx context.Context, refreshToken string) (*entity
 	newExpiresAt := time.Now().UTC().Add(s.refreshTTL)
 
 	if err := s.refreshSessions.Rotate(ctx, tokenHash, user.ID, newTokenHash, newExpiresAt); err != nil {
-		if errors.Is(err, storage.ErrRefreshSessionNotFound) {
+		if errors.Is(err, apperrors.ErrRefreshSessionNotFound) {
 			return nil, ErrInvalidRefreshToken
 		}
 		return nil, err
@@ -280,7 +281,7 @@ func (s *userService) Logout(ctx context.Context, userID uuid.UUID, refreshToken
 
 	session, err := s.refreshSessions.Get(ctx, tokenHash)
 	if err != nil {
-		if errors.Is(err, storage.ErrRefreshSessionNotFound) {
+		if errors.Is(err, apperrors.ErrRefreshSessionNotFound) {
 			return ErrInvalidRefreshToken
 		}
 		return err

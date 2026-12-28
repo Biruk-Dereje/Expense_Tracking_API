@@ -2,7 +2,6 @@ package storage
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"folderstructure/internal/constant/entity"
@@ -19,17 +18,6 @@ type Product interface {
 	Update(ctx context.Context, p *entity.Product) error
 	Delete(ctx context.Context, id uuid.UUID) error
 }
-
-var (
-	ErrUserNotFound             = errors.New("user not found")
-	ErrUserExists               = errors.New("user already exists")
-	ErrRefreshSessionNotFound   = errors.New("refresh session invalid")
-	ErrCategoryNotFound         = errors.New("category not found")
-	ErrCategoryExists           = errors.New("category already exists")
-	ErrTransactionNotFound      = errors.New("transaction not found")
-	ErrInvalidTransaction       = errors.New("invalid transaction")
-	ErrInvalidTransactionFilter = errors.New("invalid transaction filter")
-)
 
 type UserInterface interface {
 	Create(ctx context.Context, user *entity.User) (*entity.User, error)

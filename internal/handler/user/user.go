@@ -13,10 +13,10 @@ import (
 
 	userdto "folderstructure/internal/constant/dto/user"
 	"folderstructure/internal/constant/entity"
+	apperrors "folderstructure/internal/constant/errors"
 	authmiddleware "folderstructure/internal/handler/middleware"
 	"folderstructure/internal/service"
 	userservice "folderstructure/internal/service/user"
-	"folderstructure/internal/storage"
 	"folderstructure/platform/logger"
 	"folderstructure/platform/utils"
 
@@ -114,7 +114,7 @@ func (h *UserHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 	user, err := h.service.GetByID(r.Context(), principal.ID)
 	if err != nil {
-		if errors.Is(err, storage.ErrUserNotFound) {
+		if errors.Is(err, apperrors.ErrUserNotFound) {
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "user not found",
 			})
@@ -281,7 +281,7 @@ func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusConflict, map[string]string{
 				"error": err.Error(),
 			})
-		case errors.Is(err, storage.ErrUserNotFound):
+		case errors.Is(err, apperrors.ErrUserNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "User not found",
 			})
@@ -310,7 +310,7 @@ func (h *UserHandler) SoftDelete(w http.ResponseWriter, r *http.Request) {
 	err := h.service.SoftDelete(r.Context(), principal.ID)
 	if err != nil {
 		switch {
-		case errors.Is(err, storage.ErrUserNotFound):
+		case errors.Is(err, apperrors.ErrUserNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "user not found",
 			})

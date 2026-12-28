@@ -10,9 +10,9 @@ import (
 	categoryrequest "folderstructure/internal/constant/dto/category/request"
 	categoryresponse "folderstructure/internal/constant/dto/category/response"
 	"folderstructure/internal/constant/entity"
+	apperrors "folderstructure/internal/constant/errors"
 
 	// authmiddleware "folderstructure/internal/handler/middleware"
-	categoryservice "folderstructure/internal/service/category"
 
 	"encoding/json"
 	"errors"
@@ -67,12 +67,12 @@ func (h *CategoryHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		switch {
-		case errors.Is(err, categoryservice.ErrInvalidCategory):
+		case errors.Is(err, apperrors.ErrInvalidCategory):
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
 			})
 
-		case errors.Is(err, categoryservice.ErrCategoryAlreadyExists):
+		case errors.Is(err, apperrors.ErrCategoryAlreadyExists):
 			writeJSON(w, http.StatusConflict, map[string]string{
 				"error": err.Error(),
 			})
@@ -143,12 +143,12 @@ func (h *CategoryHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, categoryservice.ErrInvalidCategory):
+		case errors.Is(err, apperrors.ErrInvalidCategory):
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
 			})
 
-		case errors.Is(err, categoryservice.ErrCategoryNotFound):
+		case errors.Is(err, apperrors.ErrCategoryNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "category not found",
 			})
@@ -202,17 +202,17 @@ func (h *CategoryHandler) Update(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, categoryservice.ErrInvalidCategory):
+		case errors.Is(err, apperrors.ErrInvalidCategory):
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
 			})
 
-		case errors.Is(err, categoryservice.ErrCategoryAlreadyExists):
+		case errors.Is(err, apperrors.ErrCategoryAlreadyExists):
 			writeJSON(w, http.StatusConflict, map[string]string{
 				"error": err.Error(),
 			})
 
-		case errors.Is(err, categoryservice.ErrCategoryNotFound):
+		case errors.Is(err, apperrors.ErrCategoryNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "category not found",
 			})
@@ -254,12 +254,12 @@ func (h *CategoryHandler) SoftDelete(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, categoryservice.ErrInvalidCategory):
+		case errors.Is(err, apperrors.ErrInvalidCategory):
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
 			})
 
-		case errors.Is(err, categoryservice.ErrCategoryNotFound):
+		case errors.Is(err, apperrors.ErrCategoryNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "category not found",
 			})

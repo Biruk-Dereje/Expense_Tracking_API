@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"folderstructure/internal/constant/entity"
+	apperrors "folderstructure/internal/constant/errors"
 	"folderstructure/internal/constant/model/db"
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/storage"
@@ -50,7 +51,7 @@ func (r *repository) Create(ctx context.Context, category *entity.Category) (*en
 
 	if err != nil {
 		if isUniqueViolation(err) {
-			return nil, storage.ErrCategoryExists
+			return nil, apperrors.ErrCategoryExists
 		}
 		return nil, err
 	}
@@ -83,7 +84,7 @@ func (r *repository) GetByID(ctx context.Context, id, userID uuid.UUID) (*entity
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrCategoryNotFound
+			return nil, apperrors.ErrCategoryNotFound
 		}
 		return nil, err
 	}
@@ -104,10 +105,10 @@ func (r *repository) Update(ctx context.Context, category *entity.Category) (*en
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrCategoryNotFound
+			return nil, apperrors.ErrCategoryNotFound
 		}
 		if isUniqueViolation(err) {
-			return nil, storage.ErrCategoryExists
+			return nil, apperrors.ErrCategoryExists
 		}
 		return nil, err
 	}
@@ -126,7 +127,7 @@ func (r *repository) SoftDelete(ctx context.Context, id, userID uuid.UUID) error
 	}
 
 	if rowsAffected == 0 {
-		return storage.ErrCategoryNotFound
+		return apperrors.ErrCategoryNotFound
 	}
 	return nil
 }

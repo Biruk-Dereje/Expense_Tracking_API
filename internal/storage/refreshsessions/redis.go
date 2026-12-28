@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-redis/redis/v8"
 	"github.com/google/uuid"
+	apperrors "folderstructure/internal/constant/errors"
 )
 
 const (
@@ -33,7 +34,7 @@ func (s *redisRefreshSessions) Create(
 ) error {
 	ttl := time.Until(expiresAt).Milliseconds()
 	if ttl <= 0 {
-		return storage.ErrRefreshSessionNotFound
+		return apperrors.ErrRefreshSessionNotFound
 	}
 
 	script := redis.NewScript(`
@@ -59,7 +60,7 @@ func (s *redisRefreshSessions) Get(
 	tokenKey := tokenKeyPrefix + tokenHash
 	userIDValue, err := s.client.Get(ctx, tokenKey).Result()
 	if errors.Is(err, redis.Nil) {
-		return nil, storage.ErrRefreshSessionNotFound
+		return nil, apperrors.ErrRefreshSessionNotFound
 	}
 	if err != nil {
 		return nil, err
@@ -74,7 +75,7 @@ func (s *redisRefreshSessions) Get(
 		return nil, err
 	}
 	if ttl <= 0 {
-		return nil, storage.ErrRefreshSessionNotFound
+		return nil, apperrors.ErrRefreshSessionNotFound
 	}
 
 	return &entity.RefreshSession{
@@ -99,7 +100,7 @@ func (s *redisRefreshSessions) Revoke(ctx context.Context, tokenHash string) err
 		return err
 	}
 	if result == 0 {
-		return storage.ErrRefreshSessionNotFound
+		return apperrors.ErrRefreshSessionNotFound
 	}
 	return nil
 }
@@ -125,7 +126,7 @@ func (s *redisRefreshSessions) Rotate(
 ) error {
 	ttl := time.Until(expiresAt).Milliseconds()
 	if ttl <= 0 {
-		return storage.ErrRefreshSessionNotFound
+		return apperrors.ErrRefreshSessionNotFound
 	}
 
 	script := redis.NewScript(`
@@ -152,7 +153,7 @@ func (s *redisRefreshSessions) Rotate(
 		return err
 	}
 	if result == 0 {
-		return storage.ErrRefreshSessionNotFound
+		return apperrors.ErrRefreshSessionNotFound
 	}
 	return nil
 }
