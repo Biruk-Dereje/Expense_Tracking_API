@@ -1,5 +1,5 @@
 db:
-  url: postgresql://folderstructure_user:6dfe51e78d9a943db240c5873da54b052ea53cc2daf7a803@localhost:5432/folderstructure_db
+  url:
 jwt:
   issuer: "folderstructure"
   access_ttl: "15m"

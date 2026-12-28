@@ -1,6 +1,6 @@
 module folderstructure
 
-go 1.26.2
+go 1.27.0
 
 require (
 	github.com/axiaoxin-com/ratelimiter v1.0.3
@@ -15,6 +15,7 @@ require (
 	github.com/jackc/pgconn v1.14.3
 	github.com/jackc/pgtype v1.14.4
 	github.com/jackc/pgx/v4 v4.18.3
+	github.com/joho/godotenv v1.5.1
 	github.com/joomcode/errorx v1.2.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/spf13/viper v1.21.0
