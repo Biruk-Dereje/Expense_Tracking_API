@@ -1,9 +1,8 @@
-package categories
+package category
 
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -35,24 +34,6 @@ func NewCategoryStorageImplement(
 		persistence: persistence,
 	}
 }
-func toEntity(row db.Category) *entity.Category {
-	var deletedAt *time.Time
-
-	if row.DeletedAt.Valid {
-		deletedAt = &row.DeletedAt.Time
-	}
-
-	return &entity.Category{
-		ID:          row.ID,
-		UserID:      row.UserID,
-		Name:        row.Name,
-		Description: row.Description,
-		CreatedAt:   row.CreatedAt,
-		UpdatedAt:   row.UpdatedAt,
-		DeletedAt:   deletedAt,
-	}
-}
-
 func (r *repository) Create(ctx context.Context, category *entity.Category) (*entity.Category, error) {
 	if category == nil {
 		return nil, errors.New("category is required")

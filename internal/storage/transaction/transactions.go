@@ -28,21 +28,6 @@ func NewTransactionStorageImplement(
 	}
 }
 
-func toEntity(row db.Transaction) *entity.Transaction {
-	return &entity.Transaction{
-		ID:              row.ID,
-		UserID:          row.UserID,
-		CategoryID:      row.CategoryID,
-		Title:           row.Title,
-		Description:     row.Description,
-		Amount:          row.Amount,
-		Type:            row.Type,
-		TransactionDate: row.TransactionDate,
-		CreatedAt:       row.CreatedAt,
-		UpdatedAt:       row.UpdatedAt,
-	}
-}
-
 func (r *repository) Create(ctx context.Context, transaction *entity.Transaction) (*entity.Transaction, error) {
 	if transaction == nil {
 		return nil, errors.New("transaction is required")
