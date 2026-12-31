@@ -8,6 +8,7 @@ import (
 	"folderstructure/internal/constant/model/db"
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/storage"
+	apperrors "folderstructure/internal/constant/errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgconn"
@@ -47,7 +48,7 @@ func (r *repository) Create(
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
-			return nil, storage.ErrUserExists
+			return nil, apperrors.ErrUserExists
 		}
 		return nil, err
 	}
@@ -111,7 +112,7 @@ func (r *repository) GetByID(
 	row, err := r.persistence.GetUserByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrUserNotFound
+			return nil, apperrors.ErrUserNotFound
 		}
 		return nil, err
 	}
@@ -134,7 +135,7 @@ func (r *repository) GetByEmail(
 	row, err := r.persistence.GetUserByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrUserNotFound
+			return nil, apperrors.ErrUserNotFound
 		}
 		return nil, err
 	}
@@ -166,10 +167,10 @@ func (r *repository) Update(
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrUserNotFound
+			return nil, apperrors.ErrUserNotFound
 		}
 		if isUniqueViolation(err) {
-			return nil, storage.ErrUserExists
+			return nil, apperrors.ErrUserExists
 		}
 		return nil, err
 	}
@@ -191,7 +192,7 @@ func (r *repository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if rowsAffected == 0 {
-		return storage.ErrUserNotFound
+		return apperrors.ErrUserNotFound
 	}
 	return nil
 }

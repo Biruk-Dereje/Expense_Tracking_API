@@ -4,6 +4,7 @@ import (
 	"folderstructure/internal/handler"
 	categoryhandler "folderstructure/internal/handler/category"
 	libraryhandler "folderstructure/internal/handler/library"
+	reporthandler "folderstructure/internal/handler/report"
 	"folderstructure/internal/handler/todo"
 	transactionhandler "folderstructure/internal/handler/transaction"
 	userhandler "folderstructure/internal/handler/user"
@@ -18,6 +19,7 @@ type Handler struct {
 	User        handler.User
 	Category    handler.CategoryHandler
 	Transaction handler.TransactionHandler
+	Report      handler.ReportHandler
 }
 
 func initHandler(service Service, log logger.Logger, authManager *utils.Manager) *Handler {
@@ -28,6 +30,7 @@ func initHandler(service Service, log logger.Logger, authManager *utils.Manager)
 	user := userhandler.NewUserHandler(log, service.User, authManager)
 	category := categoryhandler.NewCategoryHandler(log, service.Category)
 	transaction := transactionhandler.NewTransactionHandler(log, service.Transaction)
+	report := reporthandler.NewReportHandler(log, service.Report)
 	return &Handler{
 		// Product: product,
 		Library:     library,
@@ -35,5 +38,6 @@ func initHandler(service Service, log logger.Logger, authManager *utils.Manager)
 		User:        user,
 		Category:    category,
 		Transaction: transaction,
+		Report:      report,
 	}
 }

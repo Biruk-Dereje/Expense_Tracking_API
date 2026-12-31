@@ -7,15 +7,10 @@ import (
 	"folderstructure/internal/storage"
 	"strings"
 	"time"
-
+	apperrors "folderstructure/internal/constant/errors"
 	"github.com/google/uuid"
 )
 
-var (
-	ErrInvalidTransaction          = errors.New("invalid transaction")
-	ErrInvalidTransactionList      = errors.New("invalid transaction list options")
-	ErrInvalidTransactionDateRange = errors.New("invalid transaction date range")
-)
 
 type transactionService struct {
 	repository storage.TransactionInterface
@@ -31,7 +26,7 @@ func NewTransactionService(repository storage.TransactionInterface) *transaction
 
 func (s *transactionService) Create(ctx context.Context, userID uuid.UUID, transaction *entity.Transaction) (*entity.Transaction, error) {
 	if transaction == nil || userID == uuid.Nil {
-		return nil, ErrInvalidTransaction
+		return nil, apperrors.ErrInvalidTransaction
 	}
 
 	title := strings.TrimSpace(transaction.Title)
@@ -79,7 +74,7 @@ func (s *transactionService) Create(ctx context.Context, userID uuid.UUID, trans
 
 func (s *transactionService) GetAll(ctx context.Context, userID uuid.UUID) ([]entity.Transaction, error) {
 	if userID == uuid.Nil {
-		return nil, ErrInvalidTransaction
+		return nil, apperrors.ErrInvalidTransaction
 	}
 
 	transactions, err := s.repository.GetAll(ctx, userID)
@@ -107,7 +102,7 @@ func (s *transactionService) GetByID(ctx context.Context, userID uuid.UUID, tran
 
 func (s *transactionService) Update(ctx context.Context, userID uuid.UUID, transactionID uuid.UUID, transaction *entity.Transaction) (*entity.Transaction, error) {
 	if userID == uuid.Nil || transactionID == uuid.Nil || transaction == nil {
-		return nil, ErrInvalidTransaction
+		return nil, apperrors.ErrInvalidTransaction
 	}
 
 	title := strings.TrimSpace(transaction.Title)
@@ -155,25 +150,25 @@ func (s *transactionService) Update(ctx context.Context, userID uuid.UUID, trans
 
 func (s *transactionService) Filter(ctx context.Context, userID uuid.UUID, options entity.TransactionListOptions) ([]entity.Transaction, int64, error) {
 	if userID == uuid.Nil {
-		return nil, 0, ErrInvalidTransaction
+		return nil, 0, apperrors.ErrInvalidTransaction
 	}
 
 	// Validate pagination.
 	if options.Page < 1 || options.Limit < 1 || options.Limit > 100 {
-		return nil, 0, ErrInvalidTransactionList
+		return nil, 0, apperrors.ErrInvalidTransactionList
 	}
 
 	// Validate date range.
 	if options.StartDate != nil &&
 		options.EndDate != nil &&
 		options.StartDate.After(*options.EndDate) {
-		return nil, 0, ErrInvalidTransactionList
+		return nil, 0, apperrors.ErrInvalidTransactionList
 	}
 
 	// Validate category ID.
 	if options.CategoryID != nil &&
 		*options.CategoryID == uuid.Nil {
-		return nil, 0, ErrInvalidTransactionList
+		return nil, 0, apperrors.ErrInvalidTransactionList
 	}
 
 	// Normalize and validate transaction type.
@@ -182,7 +177,7 @@ func (s *transactionService) Filter(ctx context.Context, userID uuid.UUID, optio
 	if transactionType != "" &&
 		transactionType != "income" &&
 		transactionType != "expense" {
-		return nil, 0, ErrInvalidTransactionList
+		return nil, 0, apperrors.ErrInvalidTransactionList
 	}
 
 	// Set default sorting.
@@ -201,20 +196,20 @@ func (s *transactionService) Filter(ctx context.Context, userID uuid.UUID, optio
 	switch sortBy {
 	case "transaction_date", "amount", "created_at":
 	default:
-		return nil, 0, ErrInvalidTransactionList
+		return nil, 0, apperrors.ErrInvalidTransactionList
 	}
 
 	switch sortOrder {
 	case "asc", "desc":
 	default:
-		return nil, 0, ErrInvalidTransactionList
+		return nil, 0, apperrors.ErrInvalidTransactionList
 	}
 
 	// Calculate pagination offset.
 	offset := (int64(options.Page) - 1) * int64(options.Limit)
 
 	if offset > int64(1<<31-1) {
-		return nil, 0, ErrInvalidTransactionList
+		return nil, 0, apperrors.ErrInvalidTransactionList
 	}
 
 	// Build storage filter.
@@ -245,11 +240,11 @@ func (s *transactionService) Filter(ctx context.Context, userID uuid.UUID, optio
 func (s *transactionService) GetSummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) (*entity.TransactionSummary, error) {
 
 	if userID == uuid.Nil {
-		return nil, ErrInvalidTransaction
+		return nil, apperrors.ErrInvalidTransaction
 	}
 
 	if startDate.IsZero() || endDate.IsZero() || startDate.After(endDate) {
-		return nil, ErrInvalidTransactionDateRange
+		return nil, apperrors.ErrInvalidTransactionDateRange
 	}
 
 	summary, err := s.repository.GetSummary(
@@ -265,10 +260,10 @@ func (s *transactionService) GetSummary(ctx context.Context, userID uuid.UUID, s
 
 func (s *transactionService) GetDailySummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) ([]entity.DailyTransactionSummary, error) {
 	if userID == uuid.Nil {
-		return nil, ErrInvalidTransaction
+		return nil, apperrors.ErrInvalidTransaction
 	}
 	if startDate.IsZero() || endDate.IsZero() || startDate.After(endDate) {
-		return nil, ErrInvalidTransactionDateRange
+		return nil, apperrors.ErrInvalidTransactionDateRange
 	}
 
 	summaries, err := s.repository.GetDailySummary(

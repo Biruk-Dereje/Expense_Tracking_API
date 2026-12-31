@@ -8,17 +8,12 @@ import (
 	"folderstructure/internal/storage"
 	"strings"
 	"unicode/utf8"
+	apperrors "folderstructure/internal/constant/errors"
 
 	"github.com/google/uuid"
 )
 
-var _ service.Category = (*categoryService)(nil)
-
-var (
-	ErrInvalidCategory       = errors.New("invalid category")
-	ErrCategoryAlreadyExists = errors.New("category already exists")
-	ErrCategoryNotFound      = errors.New("category not found")
-)
+// var _ service.Category = (*categoryService)(nil)
 
 type categoryService struct {
 	repository storage.CategoryInterface
@@ -32,14 +27,14 @@ func NewCategoryService(repository storage.CategoryInterface) service.Category {
 
 func (s *categoryService) Create(ctx context.Context, userID uuid.UUID, name, description string) (*entity.Category, error) {
 	if userID == uuid.Nil {
-		return nil, ErrInvalidCategory
+		return nil, apperrors.ErrInvalidCategory
 	}
 
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
 
 	if name == "" || utf8.RuneCountInString(name) > 100 {
-		return nil, ErrInvalidCategory
+		return nil, apperrors.ErrInvalidCategory
 	}
 
 	created, err := s.repository.Create(ctx, &entity.Category{
@@ -48,8 +43,8 @@ func (s *categoryService) Create(ctx context.Context, userID uuid.UUID, name, de
 		Description: description,
 	})
 
-	if errors.Is(err, storage.ErrCategoryExists) {
-		return nil, ErrCategoryAlreadyExists
+	if errors.Is(err, apperrors.ErrCategoryAlreadyExists) {
+		return nil, apperrors.ErrCategoryAlreadyExists
 	}
 
 	if err != nil {
@@ -61,7 +56,7 @@ func (s *categoryService) Create(ctx context.Context, userID uuid.UUID, name, de
 
 func (s *categoryService) GetAll(ctx context.Context, userID uuid.UUID) ([]entity.Category, error) {
 	if userID == uuid.Nil {
-		return nil, ErrInvalidCategory
+		return nil, apperrors.ErrInvalidCategory
 	}
 
 	categories, err := s.repository.GetAll(ctx, userID)
@@ -74,7 +69,7 @@ func (s *categoryService) GetAll(ctx context.Context, userID uuid.UUID) ([]entit
 
 func (s *categoryService) GetByID(ctx context.Context, userID, categoryID uuid.UUID) (*entity.Category, error) {
 	if userID == uuid.Nil {
-		return nil, ErrInvalidCategory
+		return nil, apperrors.ErrInvalidCategory
 	}
 
 	category, err := s.repository.GetByID(ctx, categoryID, userID)
@@ -87,14 +82,14 @@ func (s *categoryService) GetByID(ctx context.Context, userID, categoryID uuid.U
 
 func (s *categoryService) Update(ctx context.Context, userID, categoryID uuid.UUID, name, description string) (*entity.Category, error) {
 	if userID == uuid.Nil || categoryID == uuid.Nil {
-		return nil, ErrInvalidCategory
+		return nil, apperrors.ErrInvalidCategory
 	}
 
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
 
 	if name == "" || utf8.RuneCountInString(name) > 100 {
-		return nil, ErrInvalidCategory
+		return nil, apperrors.ErrInvalidCategory
 	}
 
 	updated, err := s.repository.Update(ctx, &entity.Category{
@@ -104,12 +99,12 @@ func (s *categoryService) Update(ctx context.Context, userID, categoryID uuid.UU
 		Description: description,
 	})
 
-	if errors.Is(err, storage.ErrCategoryExists) {
-		return nil, ErrCategoryAlreadyExists
+	if errors.Is(err, apperrors.ErrCategoryExists) {
+		return nil, apperrors.ErrCategoryAlreadyExists
 	}
 
-	if errors.Is(err, storage.ErrCategoryNotFound) {
-		return nil, ErrCategoryNotFound
+	if errors.Is(err, apperrors.ErrCategoryNotFound) {
+		return nil, apperrors.ErrCategoryNotFound
 	}
 
 	if err != nil {
@@ -121,12 +116,12 @@ func (s *categoryService) Update(ctx context.Context, userID, categoryID uuid.UU
 
 func (s *categoryService) SoftDelete(ctx context.Context, userID, categoryID uuid.UUID) error {
 	if userID == uuid.Nil || categoryID == uuid.Nil {
-		return ErrInvalidCategory
+		return apperrors.ErrInvalidCategory
 	}
 
 	err := s.repository.SoftDelete(ctx, categoryID, userID)
-	if errors.Is(err, storage.ErrCategoryNotFound) {
-		return ErrCategoryNotFound
+	if errors.Is(err, apperrors.ErrCategoryNotFound) {
+		return apperrors.ErrCategoryNotFound
 	}
 
 	if err != nil {

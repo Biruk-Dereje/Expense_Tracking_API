@@ -47,3 +47,8 @@ type TransactionHandler interface {
 	GetSummary(w http.ResponseWriter, r *http.Request)
 	GetDailySummary(w http.ResponseWriter, r *http.Request)
 }
+
+type ReportHandler interface {
+	GenerateFinancialReport(w http.ResponseWriter, r *http.Request)
+	GetJob(w http.ResponseWriter, r *http.Request)
+}

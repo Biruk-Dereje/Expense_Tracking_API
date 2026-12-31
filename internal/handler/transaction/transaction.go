@@ -12,11 +12,10 @@ import (
 	transactionrequest "folderstructure/internal/constant/dto/transaction/request"
 	transactionresponse "folderstructure/internal/constant/dto/transaction/response"
 	"folderstructure/internal/constant/entity"
+	apperrors "folderstructure/internal/constant/errors"
 	"folderstructure/internal/handler"
 	authmiddleware "folderstructure/internal/handler/middleware"
 	"folderstructure/internal/service"
-	transactionservice "folderstructure/internal/service/transaction"
-	"folderstructure/internal/storage"
 	"folderstructure/platform/logger"
 
 	"github.com/go-chi/chi/v5"
@@ -85,11 +84,11 @@ func (h *TransactionHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		switch {
-		case errors.Is(err, transactionservice.ErrInvalidTransaction):
+		case errors.Is(err, apperrors.ErrInvalidTransaction):
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
 			})
-		case errors.Is(err, storage.ErrCategoryNotFound):
+		case errors.Is(err, apperrors.ErrCategoryNotFound):
 			writeJSON(w, http.StatusInternalServerError, map[string]string{
 				"error": "internal server error",
 			})
@@ -166,15 +165,15 @@ func (h *TransactionHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, transactionservice.ErrInvalidTransaction):
+		case errors.Is(err, apperrors.ErrInvalidTransaction):
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
 			})
 
-		case errors.Is(err, storage.ErrTransactionNotFound):
+		case errors.Is(err, apperrors.ErrTransactionNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "transaction not found",
-			})//need
+			}) //need
 
 		default:
 			h.log.Error(r.Context(), "Failed to retrieve transaction", zap.Error(err))
@@ -242,12 +241,12 @@ func (h *TransactionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, transactionservice.ErrInvalidTransaction):
+		case errors.Is(err, apperrors.ErrInvalidTransaction):
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
 			})
 
-		case errors.Is(err, storage.ErrTransactionNotFound):
+		case errors.Is(err, apperrors.ErrTransactionNotFound):
 			writeJSON(w, http.StatusNotFound, map[string]string{
 				"error": "transaction not found or category unavailable",
 			})
@@ -289,9 +288,9 @@ func (h *TransactionHandler) Filter(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, transactionservice.ErrInvalidTransaction),
-			errors.Is(err, transactionservice.ErrInvalidTransactionList),
-			errors.Is(err, transactionservice.ErrInvalidTransactionDateRange):
+		case errors.Is(err, apperrors.ErrInvalidTransaction),
+			errors.Is(err, apperrors.ErrInvalidTransactionList),
+			errors.Is(err, apperrors.ErrInvalidTransactionDateRange):
 
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
@@ -358,8 +357,8 @@ func (h *TransactionHandler) GetSummary(w http.ResponseWriter, r *http.Request) 
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, transactionservice.ErrInvalidTransaction),
-			errors.Is(err, transactionservice.ErrInvalidTransactionDateRange):
+		case errors.Is(err, apperrors.ErrInvalidTransaction),
+			errors.Is(err, apperrors.ErrInvalidTransactionDateRange):
 
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),
@@ -407,8 +406,8 @@ func (h *TransactionHandler) GetDailySummary(w http.ResponseWriter, r *http.Requ
 	)
 	if err != nil {
 		switch {
-		case errors.Is(err, transactionservice.ErrInvalidTransaction),
-			errors.Is(err, transactionservice.ErrInvalidTransactionDateRange):
+		case errors.Is(err, apperrors.ErrInvalidTransaction),
+			errors.Is(err, apperrors.ErrInvalidTransactionDateRange):
 
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": err.Error(),

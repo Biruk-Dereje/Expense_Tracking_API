@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"folderstructure/internal/constant/entity"
+	apperrors "folderstructure/internal/constant/errors"
 	"folderstructure/internal/constant/model/db"
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/storage"
@@ -28,21 +29,6 @@ func NewTransactionStorageImplement(
 	}
 }
 
-func toEntity(row db.Transaction) *entity.Transaction {
-	return &entity.Transaction{
-		ID:              row.ID,
-		UserID:          row.UserID,
-		CategoryID:      row.CategoryID,
-		Title:           row.Title,
-		Description:     row.Description,
-		Amount:          row.Amount,
-		Type:            row.Type,
-		TransactionDate: row.TransactionDate,
-		CreatedAt:       row.CreatedAt,
-		UpdatedAt:       row.UpdatedAt,
-	}
-}
-
 func (r *repository) Create(ctx context.Context, transaction *entity.Transaction) (*entity.Transaction, error) {
 	if transaction == nil {
 		return nil, errors.New("transaction is required")
@@ -63,7 +49,7 @@ func (r *repository) Create(ctx context.Context, transaction *entity.Transaction
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrTransactionNotFound
+			return nil, apperrors.ErrTransactionNotFound
 		}
 
 		return nil, err
@@ -95,7 +81,7 @@ func (r *repository) GetByID(ctx context.Context, id, userID uuid.UUID) (*entity
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrTransactionNotFound
+			return nil, apperrors.ErrTransactionNotFound
 		}
 	}
 	return toEntity(row), nil
@@ -119,7 +105,7 @@ func (r *repository) Update(ctx context.Context, transaction *entity.Transaction
 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, storage.ErrTransactionNotFound
+			return nil, apperrors.ErrTransactionNotFound
 		}
 		return nil, err
 	}
@@ -134,14 +120,14 @@ func (r *repository) Filter(
 
 	// Validate pagination.
 	if filter.PageSize <= 0 || filter.PageOffset < 0 {
-		return nil, 0, storage.ErrInvalidTransactionFilter
+		return nil, 0, apperrors.ErrInvalidTransactionFilter
 	}
 
 	// Validate date range.
 	if filter.StartDate != nil &&
 		filter.EndDate != nil &&
 		filter.StartDate.After(*filter.EndDate) {
-		return nil, 0, storage.ErrInvalidTransactionFilter
+		return nil, 0, apperrors.ErrInvalidTransactionFilter
 	}
 
 	// Convert optional start date.
@@ -181,7 +167,7 @@ func (r *repository) Filter(
 
 		if transactionType.String != "income" &&
 			transactionType.String != "expense" {
-			return nil, 0, storage.ErrInvalidTransactionFilter
+			return nil, 0, apperrors.ErrInvalidTransactionFilter
 		}
 	}
 
@@ -201,13 +187,13 @@ func (r *repository) Filter(
 	switch sortBy {
 	case "transaction_date", "amount", "created_at":
 	default:
-		return nil, 0, storage.ErrInvalidTransactionFilter
+		return nil, 0, apperrors.ErrInvalidTransactionFilter
 	}
 
 	switch sortOrder {
 	case "asc", "desc":
 	default:
-		return nil, 0, storage.ErrInvalidTransactionFilter
+		return nil, 0, apperrors.ErrInvalidTransactionFilter
 	}
 
 	// Count matching transactions.

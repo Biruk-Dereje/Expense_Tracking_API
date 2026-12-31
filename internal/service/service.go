@@ -54,6 +54,11 @@ type Transaction interface {
 	GetDailySummary(ctx context.Context, userID uuid.UUID, startDate, endDate time.Time) ([]entity.DailyTransactionSummary, error)
 }
 
+type Report interface {
+	GenerateFinancialReport(userID uuid.UUID, startDate time.Time, endDate time.Time) (*entity.FinancialReportJob, error)
+	GetJob(jobID uuid.UUID, userID uuid.UUID) (*entity.FinancialReportJob, error)
+}
+
 // type UserListOptions struct {
 // 	Page   int32
 // 	Limit  int32

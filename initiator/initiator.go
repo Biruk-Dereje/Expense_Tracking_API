@@ -12,6 +12,7 @@ import (
 	"folderstructure/internal/constant/model/persistencedb"
 	"folderstructure/internal/handler/middleware"
 	"folderstructure/platform/utils"
+
 	"github.com/joho/godotenv"
 
 	"github.com/go-chi/chi/v5"
@@ -83,11 +84,7 @@ func Initiate() {
 	logger.Info(ctx, "done initializing service layer")
 
 	logger.Info(ctx, "initializing transport layer")
-	transport, err := initHandler(*service, logger, authManager)
-	if err != nil {
-		logger.Fatal(ctx, "Failed to initialize HTTP handlers", zap.Error(err))
-		return
-	}
+	transport := initHandler(*service, logger, authManager)
 	logger.Info(ctx, "done initializing transport layer")
 
 	r := chi.NewRouter()
@@ -96,7 +93,7 @@ func Initiate() {
 	r.Use(middleware.CORS())
 	r.Use(middleware.ErrorHandler)
 
-	initRoute(r, transport, logger)
+	initRoute(r, transport, logger, authManager)
 	logger.Info(ctx, "done initializing route")
 
 	srv := &http.Server{
@@ -108,15 +105,28 @@ func Initiate() {
 	go func() {
 		sigint := make(chan os.Signal, 1)
 		signal.Notify(sigint, os.Interrupt, syscall.SIGTERM)
+		defer signal.Stop(sigint)
+
 		<-sigint
 
 		logger.Info(ctx, "shutting down HTTP server...")
+
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
+		// Stop accepting new HTTP requests and wait for active requests.
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			logger.Error(ctx, "HTTP server shutdown error", zap.Error(err))
 		}
+
+		logger.Info(ctx, "shutting down worker pool...")
+
+		// Allow queued background tasks to finish within the shutdown timeout.
+		if err := wp.Pool.Stop(shutdownCtx); err != nil {
+			logger.Error(ctx, "Worker pool shutdown error", zap.Error(err))
+		}
+
+		logger.Info(ctx, "application shutdown completed")
 	}()
 
 	logger.Info(ctx, fmt.Sprintf("http server listening on %s", srv.Addr))
