@@ -1,0 +1,19 @@
+workspace:
+  id: 73fe375e-0d41-42e1-84d7-d7bc169b28e9
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+cloudResources:
+  collections:
+    ../postman/collections/FolderStructure API Copy: 37290451-baaea4c7-b696-407c-8850-3dc70678e6bd
+    ../postman/collections/Expense Tracking API: 37290451-db334830-d876-4934-a7c1-e2c21409ca0c
+    ../postman/collections/FolderStructure - Users API: 37290451-5f052f7b-e696-45c1-a72f-a8f9162a96f9
+    ../postman/collections/FolderStructure API: 37290451-6efa3e72-1f66-4a27-8785-dc5dfac9fb47
+    ../postman/collections/FolderStructure Go API: 37290451-38bf16ec-cfb3-4c73-8d06-d0f7c3f72cdd
+    ../postman/collections/REST API basics- CRUD, test & variable: 37290451-4ae30e72-b375-4f45-8013-df8968b6e1be
+    ../postman/collections/REST API basics- CRUD, test & variable-1: 37290451-89d95251-5203-4f60-8e00-5f28d7360b64
+    ../postman/collections/posts: 37290451-6cff0e12-494c-44b2-8361-2062146ce370
+    ../postman/collections/products: 37290451-37c92035-ed7b-42df-8ebc-8c47de3ac75a
+  environments:
+    ../postman/environments/Expense Tracking Local.environment.yaml: 37290451-eaec5865-6b39-48c3-8638-00486da8b8e1
+  globals:
+    ../postman/globals/workspace.globals.yaml: ebb77bbf-178c-43a6-8c7c-598ee79c8957

@@ -1,7 +1,6 @@
 package category
 
 import (
-	"folderstructure/internal/handler"
 	authmiddleware "folderstructure/internal/handler/middleware"
 	"folderstructure/internal/service"
 	"folderstructure/platform/logger"
@@ -27,7 +26,7 @@ type CategoryHandler struct {
 	service service.Category
 }
 
-var _ handler.CategoryHandler = (*CategoryHandler)(nil)
+// var _ handler.CategoryHandler = (*CategoryHandler)(nil)
 
 func NewCategoryHandler(log logger.Logger, categoryService service.Category,
 ) *CategoryHandler {

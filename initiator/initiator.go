@@ -105,15 +105,28 @@ func Initiate() {
 	go func() {
 		sigint := make(chan os.Signal, 1)
 		signal.Notify(sigint, os.Interrupt, syscall.SIGTERM)
+		defer signal.Stop(sigint)
+
 		<-sigint
 
 		logger.Info(ctx, "shutting down HTTP server...")
+
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
+		// Stop accepting new HTTP requests and wait for active requests.
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			logger.Error(ctx, "HTTP server shutdown error", zap.Error(err))
 		}
+
+		logger.Info(ctx, "shutting down worker pool...")
+
+		// Allow queued background tasks to finish within the shutdown timeout.
+		if err := wp.Pool.Stop(shutdownCtx); err != nil {
+			logger.Error(ctx, "Worker pool shutdown error", zap.Error(err))
+		}
+
+		logger.Info(ctx, "application shutdown completed")
 	}()
 
 	logger.Info(ctx, fmt.Sprintf("http server listening on %s", srv.Addr))

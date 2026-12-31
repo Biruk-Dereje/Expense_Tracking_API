@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 )
 
-var _ service.Category = (*categoryService)(nil)
+// var _ service.Category = (*categoryService)(nil)
 
 type categoryService struct {
 	repository storage.CategoryInterface

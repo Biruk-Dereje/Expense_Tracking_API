@@ -7,8 +7,6 @@ import (
 	"sync"
 )
 
-
-
 type Task func(ctx context.Context) error
 
 type WorkerPool struct {
@@ -23,6 +21,13 @@ type WorkerPool struct {
 
 	started bool
 	mu      sync.Mutex
+
+	stopping bool
+
+	submitWG sync.WaitGroup
+	stopOnce sync.Once
+	done     chan struct{}
+	taskWG   sync.WaitGroup
 }
 
 func New(maxWorkers int, buffer int) *WorkerPool {
@@ -40,17 +45,25 @@ func New(maxWorkers int, buffer int) *WorkerPool {
 		maxWorkers: maxWorkers,
 		ctx:        ctx,
 		cancel:     cancel,
+		done:       make(chan struct{}),
 	}
 }
 
 func (p *WorkerPool) Start() {
 	p.once.Do(func() {
 		p.mu.Lock()
+		defer p.mu.Unlock()
+
+		if p.stopping {
+			return
+		}
+
 		p.started = true
-		p.mu.Unlock()
+
+		// Register every worker before Stop can begin waiting.
+		p.wg.Add(p.maxWorkers)
 
 		for i := 0; i < p.maxWorkers; i++ {
-			p.wg.Add(1)
 			go p.worker(i)
 		}
 	})
@@ -68,30 +81,47 @@ func (p *WorkerPool) worker(id int) {
 			if !ok {
 				return
 			}
-
 			func() {
+				defer p.taskWG.Done()
+
 				defer func() {
 					if r := recover(); r != nil {
-						log.Printf("[worker-%d] panic recovered: %v", id, r)
+						log.Printf("Worker %d recovered from panic: %v", id, r)
 					}
 				}()
 
-				_ = task(p.ctx)
+				if err := task(p.ctx); err != nil {
+					log.Printf("Worker %d task failed: %v", id, err)
+				}
 			}()
 		}
 	}
 }
 
 func (p *WorkerPool) Submit(task Task) error {
+	if task == nil {
+		return errors.ErrInvalidInput.New("task cannot be nil")
+	}
 	p.mu.Lock()
 	if !p.started {
 		p.mu.Unlock()
-		return errors.ErrPoolNotStarted.New("pool not started")
+		return errors.ErrPoolNotStarted.New("worker pool is not started")
 	}
+
+	if p.stopping {
+		p.mu.Unlock()
+		return errors.ErrPoolStopped.New("worker pool is stopping")
+	}
+
+	p.submitWG.Add(1)
+	p.taskWG.Add(1)
 	p.mu.Unlock()
+
+	defer p.submitWG.Done()
 
 	select {
 	case <-p.ctx.Done():
+		p.taskWG.Done()
 		return p.ctx.Err()
 
 	case p.tasks <- task:
@@ -100,6 +130,9 @@ func (p *WorkerPool) Submit(task Task) error {
 }
 
 func (p *WorkerPool) SubmitWithKey(key string, maxConcurrent int, task Task) error {
+	if task == nil {
+		return errors.ErrInvalidInput.New("task cannot be nil")
+	}
 	if maxConcurrent <= 0 {
 		maxConcurrent = 1
 	}
@@ -120,25 +153,39 @@ func (p *WorkerPool) SubmitWithKey(key string, maxConcurrent int, task Task) err
 }
 
 func (p *WorkerPool) Stop(ctx context.Context) error {
-	p.cancel()
+	p.stopOnce.Do(func() {
+		p.mu.Lock()
+		p.stopping = true
+		p.mu.Unlock()
 
-	done := make(chan struct{})
+		go func() {
+			p.submitWG.Wait()
+			close(p.tasks)
 
-	go func() {
-		p.wg.Wait()
-		close(done)
-	}()
+			p.wg.Wait()
+
+			// All workers have exited. Account for tasks still waiting in the queue.
+			for range p.tasks {
+				p.taskWG.Done()
+			}
+
+			close(p.done)
+		}()
+	})
 
 	select {
-	case <-done:
-		close(p.tasks)
+	case <-p.done:
+		p.cancel()
 		return nil
 
 	case <-ctx.Done():
+		p.cancel()
 		return ctx.Err()
 	}
 }
 
 func (p *WorkerPool) Drain() {
-	p.wg.Wait()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.taskWG.Wait()
 }
